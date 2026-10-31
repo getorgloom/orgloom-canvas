@@ -27,6 +27,7 @@ function fixture({ cancelled = false, newlySaved = true, saveFails = false } = {
 		messages = [],
 		undos = [];
 	const ctx = vm.createContext({
+		platform: {},
 		canvasState: state,
 		slotIdSeq: 1,
 		_canAuthorSlots: () => true,

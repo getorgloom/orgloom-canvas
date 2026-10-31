@@ -29,6 +29,52 @@ const fieldRequest = {
 	slot: { slotId: 'field-request', kind: 'fields', assigneeSfUserId: '005ASSIGNEE', fields: ['Name'] },
 };
 
+for (const surface of ['graph', 'card']) {
+	test(`${surface} double-click opens another teammate's field request but still blocks unavailable records`, () => {
+		const start = recordsCanvasSource.indexOf(
+			surface === 'graph' ? "getCyInstance().on('dbltap', 'node'" : "container.addEventListener('dblclick'",
+		);
+		const end = recordsCanvasSource.indexOf(surface === 'graph' ? '\n\t\t\t\t\t});' : '\n\t\t\t\t\t\t});', start);
+		assert.ok(start >= 0 && end > start);
+		const record = { id: 1, ...fieldRequest };
+		let handler,
+			opened = 0,
+			notices = 0;
+		const card = { matches: () => true, getAttribute: () => '1' };
+		const context = {
+			getCyInstance: () => ({
+				on: (_event, _selector, callback) => {
+					handler = callback;
+				},
+			}),
+			container: {
+				addEventListener: (_event, callback) => {
+					handler = callback;
+				},
+			},
+			document: { elementsFromPoint: () => [card] },
+			canvasState: { bulkRecords: [record] },
+			_isSlotLockedForCurrentUser: () => true,
+			openRecord: () => opened++,
+			showBulkToast: () => notices++,
+		};
+		vm.runInNewContext(recordsCanvasSource.slice(start, end) + '\n});', context);
+		const event = { target: { data: () => 1 }, clientX: 0, clientY: 0 };
+		handler(event);
+		assert.equal(opened, 1);
+		assert.equal(notices, 0);
+		record._inaccessible = true;
+		handler(event);
+		assert.equal(opened, 1);
+		assert.equal(notices, 1);
+		delete record._inaccessible;
+		record.slot = wholeRecordRequest.slot;
+		handler(event);
+		assert.equal(opened, 1);
+		assert.equal(notices, 2);
+	});
+}
+
 test('canvas owners ignore recipient assignment locks while standalone requests remain placeholders', () => {
 	const api = mountSlotUser({ id: '069CANVAS', ownedByMe: true });
 	for (const record of [wholeRecordRequest, fieldRequest]) {
@@ -44,7 +90,8 @@ test('recipient assignment locks still apply to the wrong teammate', () => {
 	const api = mountSlotUser({ id: '069CANVAS', ownedByMe: false }, '005OWNER', 'contributor');
 	assert.equal(api._isSlotLockedForCurrentUser(wholeRecordRequest), true);
 	assert.equal(api._isSlotLockedForCurrentUser(fieldRequest), true);
-	assert.equal(api._slotAssignmentCardClass(fieldRequest), ' record-card--slot-locked');
+	assert.equal(api._slotAssignmentCardClass(fieldRequest), '');
+	assert.equal(api._slotAssignmentCardClass(wholeRecordRequest), ' record-card--slot-locked');
 
 	const assignedApi = mountSlotUser({ id: '069CANVAS', ownedByMe: false }, '005ASSIGNEE', 'contributor');
 	assert.equal(assignedApi._isSlotLockedForCurrentUser(fieldRequest), false);

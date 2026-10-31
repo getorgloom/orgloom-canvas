@@ -78,12 +78,6 @@ export const CAPABILITIES = Object.freeze({
 		defaultGranted: false,
 		scope: 'workspace',
 	},
-	'export-records': {
-		workspaceToggle: null,
-		memberOverride: true,
-		defaultGranted: false,
-		scope: 'workspace',
-	},
 	'manage-billing': {
 		workspaceToggle: null,
 		memberOverride: true,
@@ -128,7 +122,6 @@ const _BASE_DATA_CAPS = [
 	'upload-records',
 	'recall-upload',
 	'bulk-edit-records',
-	'export-records',
 	'export-canvas',
 	'manage-billing',
 	'view-activity-history',

@@ -4,7 +4,13 @@ Org Loom Canvas is the source-available canvas core at the center of [Org Loom](
 
 The canvas brings existing records, drafts, and relationships into one visual workspace. It includes the Salesforce integration and browser interface used to import, edit, validate, upload, and recall record changes.
 
-This repository contains the shared canvas portion of Org Loom. Salesforce package source is maintained separately in [orgloom-package](https://github.com/getorgloom/orgloom-package). Hosted account, workspace, billing, and administration features are maintained separately.
+This repository contains the shared canvas portion of Org Loom. The Salesforce managed package and VS Code extension are maintained in separate repositories. Hosted account, workspace, billing, and administration features are maintained separately.
+
+## Managed package and VS Code extension
+
+- [Managed package source](https://github.com/getorgloom/orgloom-package): the Salesforce-native version of Org Loom.
+- [VS Code extension source](https://github.com/j-orgloom/orgloom-extension): the extension for working with Salesforce records in VS Code.
+- [Install the managed package](https://orgloom.com/install) in your Salesforce org, or use the [sandbox installer](https://orgloom.com/install/sandbox).
 
 ## Feedback and source publication
 

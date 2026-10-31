@@ -17,6 +17,46 @@ const businessHoursField = {
 	referenceTo: ['BusinessHours'],
 };
 
+test('numeric destination precision is checked before upload for drafts and updates', () => {
+	const field = {
+		name: 'Number__c',
+		label: 'Number',
+		type: 'double',
+		precision: 4,
+		scale: 2,
+		createable: true,
+		updateable: true,
+	};
+	for (const loaded of [false, true]) {
+		for (const [value, errors] of [
+			[99.99, 0],
+			[-99.99, 0],
+			[100, 1],
+			[-100, 1],
+			['1e2', 1],
+			[0, 0],
+		]) {
+			const record = {
+				id: 1,
+				objectName: 'Account',
+				values: { Number__c: value },
+				...(loaded ? { loadedFromId: '001TARGET', loadedValues: { Number__c: 1 } } : {}),
+			};
+			assert.equal(validate(record, [field]).issues.length, errors, String(value));
+		}
+	}
+	assert.equal(
+		validate({ id: 1, objectName: 'Account', values: { Number__c: 123 } }, [{ ...field, precision: 2, scale: 0 }])
+			.issues.length,
+		1,
+	);
+	assert.equal(
+		validate({ id: 1, objectName: 'Account', values: { Number__c: 123 } }, [{ ...field, precision: undefined }])
+			.issues.length,
+		0,
+	);
+});
+
 test('new Cases can use Salesforce business hours defaults despite required Describe metadata', () => {
 	for (const values of [{}, { BusinessHoursId: null }, { BusinessHoursId: '' }]) {
 		const result = validate({ id: 1, objectName: 'Case', values }, [businessHoursField]);

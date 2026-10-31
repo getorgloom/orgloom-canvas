@@ -942,6 +942,38 @@ test('contributors can edit only explicit recipient requests', () => {
 	assert.equal(sharedRecordEditAccess(null, ordinaryRecord, null), true);
 });
 
+test('request form finishes loading with Save draft enabled for editors regardless of assignee', () => {
+	const syncStart = source.indexOf('function _syncSubmitButtonAccess(options)');
+	const syncEnd = source.indexOf('\n\t\t\tconst _configureRequestBtn', syncStart);
+	const finishStart = source.indexOf("renderForm('');", source.indexOf('const hasExplicit = initialValues'));
+	const finishEnd =
+		source.indexOf('focusTaskField(opts.focusField);', finishStart) + 'focusTaskField(opts.focusField);'.length;
+	assert.ok(syncStart >= 0 && syncEnd > syncStart && finishStart >= 0 && finishEnd > finishStart);
+	for (const role of [null, 'editor', 'contributor', 'viewer'])
+		for (const assignment of ['mine', 'other', 'generic']) {
+			const record = { _recipientSlot: true, slot: { slotId: 1, kind: 'whole-record' } };
+			const button = { hidden: false, disabled: true };
+			const context = {
+				modal: { querySelector: (selector) => (selector.includes('modal-submit') ? button : null) },
+				canvasState: { currentRecordRef: record },
+				canEditCanvasStructure: () => !role || role === 'editor',
+				canEditCurrentRecord: () => sharedRecordEditAccess(role, record, assignment),
+				getCanvasShareRole: () => role,
+				salesforceRecordIsReadOnly: () => false,
+				_slotAssignmentState: () => assignment,
+				renderForm() {},
+				wireLiveValidation() {},
+				focusTaskField() {},
+				initialValues: {},
+				opts: {},
+			};
+			vm.runInNewContext(source.slice(syncStart, syncEnd) + '\n' + source.slice(finishStart, finishEnd), context);
+			const allowed = !role || role === 'editor' || (role === 'contributor' && assignment !== 'other');
+			assert.equal(button.disabled, !allowed, `${role || 'owner'} / ${assignment}`);
+			assert.equal(button.hidden, !allowed, `${role || 'owner'} / ${assignment}`);
+		}
+});
+
 test('field requests narrow contributor access without narrowing editor access', () => {
 	assert.match(source, /shareRole === 'contributor' &&\s*slotFieldNames/);
 	assert.match(
@@ -1014,6 +1046,7 @@ test('ordinary shared drafts use the recipient view layout while editable reques
 	assert.equal(sharedDraftLayoutMode('viewer', ordinaryDraft, null), 'View');
 	assert.equal(sharedDraftLayoutMode('contributor', ordinaryDraft, null), 'View');
 	assert.equal(sharedDraftLayoutMode('contributor', requestedDraft, 'mine'), 'Create');
+	assert.equal(sharedDraftLayoutMode('contributor', requestedDraft, 'other'), 'View');
 	assert.equal(sharedDraftLayoutMode('editor', ordinaryDraft, null), 'Create');
 	assert.equal(sharedDraftLayoutMode(null, ordinaryDraft, null), null);
 	assert.equal(sharedDraftLayoutMode('viewer', existingRecord, null), null);

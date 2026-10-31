@@ -157,6 +157,39 @@ function fixture() {
 	return { state, target, existingChild, draftChild };
 }
 
+test('unlink keeps createable edits and removes returned-only fields and outgoing read-only links', () => {
+	const { applyLoadedRecordUnlink } = api();
+	const { state, target, existingChild } = fixture();
+	target.objectName = 'Case';
+	target.values = {
+		Id: '500ORIGINAL',
+		Subject: 'Edited case',
+		IsClosedOnCreate: false,
+		CaseNumber: '123',
+		Formula__c: 42,
+		OwnerId: '005OWNER',
+	};
+	state.describeCache = {
+		Case: {
+			fields: [
+				{ name: 'Subject', createable: true },
+				{ name: 'IsClosedOnCreate', createable: false, updateable: true },
+				{ name: 'CaseNumber', autoNumber: true },
+				{ name: 'Formula__c', calculated: true },
+				{ name: 'OwnerId', createable: false },
+			],
+		},
+	};
+	applyLoadedRecordUnlink(state, target);
+	assert.deepEqual(target.values, { Subject: 'Edited case' });
+	assert.equal(target.loadedFromId, null);
+	assert.equal(existingChild.values.AccountId, '001ORIGINAL');
+	assert.equal(
+		state.bulkAssociations.some((link) => link.fromId === target.id),
+		false,
+	);
+});
+
 test('unlink detaches all incoming links while preserving the original Salesforce lookup', () => {
 	const { applyLoadedRecordUnlink } = api();
 	const { state, target, existingChild, draftChild } = fixture();

@@ -27,13 +27,16 @@ test('recipients get one clear save-copy action instead of duplicate new-canvas 
 	assert.doesNotMatch(saveLoadSource, /Fork as new canvas|data-tpl-action="fork-canvas"/);
 });
 
-test('file and CSV exports remain visible but locked without their respective permissions', () => {
-	assert.match(saveLoadSource, /capabilityActionState\('export-canvas', 'Export canvas as file'\)/);
-	assert.match(saveLoadSource, /capabilityActionState\('export-records', 'Export records as CSV'\)/);
+test('file and CSV exports share one permission and remain visible but locked without it', () => {
+	assert.match(saveLoadSource, /capabilityActionState\('export-canvas', 'Export Canvases \(CSV\/JSON\)'\)/);
+	assert.match(saveLoadSource, /const exportRecordsAccess = exportCanvasAccess/);
 	assert.match(saveLoadSource, /data-tpl-action="export-file"/);
 	assert.match(saveLoadSource, /data-tpl-action="export-csv"/);
-	assert.match(saveLoadSource, /requireCapability\('export-canvas', 'Export canvas as file'\)/);
-	assert.match(saveLoadSource, /requireCapability\('export-records', 'Export records as CSV'\)/);
+	assert.equal(
+		(saveLoadSource.match(/requireCapability\('export-canvas', 'Export Canvases \(CSV\/JSON\)'\)/g) || []).length,
+		2,
+	);
+	assert.doesNotMatch(saveLoadSource, /'export-records'/);
 	assert.ok(saveLoadMountStart >= 0);
 	assert.ok(saveLoadMountEnd > saveLoadMountStart);
 	assert.match(saveLoadMountSource, /isCapabilityReady:[\s\S]*return _capsLoaded/);
@@ -68,10 +71,10 @@ test('CSV export rechecks permission and keeps its modal open on denial', () => 
 	assert.ok(runEnd > runStart);
 	assert.match(runSource, /await verifyCsvExportPermission\(\)/);
 	assert.ok(runSource.indexOf('await verifyCsvExportPermission()') < runSource.indexOf('triggerDownload('));
-	assert.match(csvExportSource, /\/api\/capabilities\/export-records\/check/);
+	assert.match(csvExportSource, /\/api\/capabilities\/export-canvas\/check/);
 	assert.match(csvExportSource, /class="cec-access-error" role="alert" hidden/);
 	assert.match(csvExportSource, /errorBox\.textContent = access\.message/);
 	assert.match(csvExportSource, /response\.status === 403/);
 	assert.match(routesSource, /app\.post\('\/api\/capabilities\/export-records\/check'/);
-	assert.match(routesSource, /_gateCapability\(req, res, 'export-records', 'export_records'/);
+	assert.match(routesSource, /_gateCapability\(req, res, 'export-canvas', 'export_records'/);
 });

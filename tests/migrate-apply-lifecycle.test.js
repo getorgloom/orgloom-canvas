@@ -50,6 +50,7 @@ async function harness() {
 	const steps = ['matches', 'differences', 'review'].map((step) => new Element({ 'data-mm-step': step }));
 	const panels = ['matches', 'differences', 'review'].map((step) => new Element({ 'data-mm-panel': step }));
 	const elements = new Map([
+		['.modal-content', new Element()],
 		['[data-mm-primary]', primary],
 		['[data-mm-back]', back],
 		['button[data-mm-close]', close],
@@ -88,6 +89,8 @@ async function harness() {
 			migrateAnnotate: {
 				computeMigrationStatus: () => ({ status: 'ready', issues: [] }),
 				exclusionIssues: () => [],
+				relationshipIssues: () => [],
+				resolvedAssociations: (_records, edges) => edges,
 			},
 		},
 	};
@@ -151,6 +154,21 @@ async function harness() {
 		},
 	};
 }
+
+test('migration ignores backdrop and Escape, preserving choices until the close button is clicked', async () => {
+	const h = await harness();
+	h.backdrop.dispatch('click');
+	h.document.dispatch('keydown', { key: 'Escape', preventDefault() {}, stopImmediatePropagation() {} });
+	assert.ok(h.overlay.parentNode);
+	assert.equal(h.record._migrateMatchedId, '003CHOSEN');
+	assert.equal(h.closes, 0);
+	assert.equal(h.rollbacks, 0);
+	h.close.dispatch('click');
+	assert.equal(h.overlay.parentNode, null);
+	assert.equal(h.record._migrateMatchedId, '003ORIGINAL');
+	assert.equal(h.closes, 1);
+	assert.equal(h.rollbacks, 1);
+});
 
 test('apply blocks dismissals, navigation and duplicate commits until successful completion', async () => {
 	const h = await harness();
@@ -227,7 +245,7 @@ test('after failed apply the user can still cancel and restore the original choi
 	const applying = h.primary.dispatch('click');
 	h.attempts[0].reject(new Error('Refresh failed'));
 	await applying;
-	await h.backdrop.dispatch('click');
+	await h.close.dispatch('click');
 	assert.equal(h.overlay.parentNode, null);
 	assert.equal(h.closes, 1);
 	assert.equal(h.rollbacks, 1);

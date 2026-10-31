@@ -54,7 +54,7 @@ test('slot configuration preserves identity and supports fields, copy, and reass
 	assert.match(menuSource, /picker\.setPicked\(\{/);
 	assert.doesNotMatch(menuSource, /Save the canvas after this change to publish/);
 	assert.match(menuSource, /Fields to complete/);
-	assert.match(menuSource, /The teammate can update only the fields selected here/);
+	assert.doesNotMatch(menuSource, /The teammate can update only the fields selected here/);
 	assert.match(menuSource, /Instructions for the contributor/);
 	assert.match(menuSource, /label: automaticLabel/);
 	assert.match(menuSource, /slot-config-title-icon--/);

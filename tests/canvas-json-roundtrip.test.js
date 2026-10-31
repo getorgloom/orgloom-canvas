@@ -221,7 +221,9 @@ test('canvas replacement clears previous undo actions and invalidates stale toas
 	assert.match(app, /const once = pushUndo\(actionLabel, action\)/);
 	for (const owner of ['_lcsv = window.OrgLoom.linkedCsv.mount', '_tpl = window.OrgLoom.templates.mount']) {
 		const start = app.indexOf(owner);
-		assert.match(app.slice(start, start + 180), /onCanvasReplace: \(\) => \{\s*clearUndoHistory\(\)/);
+		const end = app.indexOf('canvasState:', start);
+		assert.ok(start >= 0 && end > start, `Missing mount options for ${owner}`);
+		assert.match(app.slice(start, end), /onCanvasReplace: \(\) => \{\s*clearUndoHistory\(\)/);
 	}
 });
 

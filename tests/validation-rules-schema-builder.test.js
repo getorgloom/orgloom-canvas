@@ -65,7 +65,7 @@ test('schema validation rules load lazily and are cached per Salesforce org and 
 test('record autofill retains parsed rules without restoring the record-level rule UI', () => {
 	assert.match(editorSource, /const rulesPromise = sharedDraft/);
 	assert.match(editorSource, /: ensureRules\(objectName\)/);
-	assert.match(editorSource, /tryFixValidationRules\(values, currentFields, currentRules\)/);
+	assert.match(editorSource, /tryFixValidationRules\(values, writableFields, currentRules\)/);
 });
 
 test('Salesforce validates actual uploads without a separate sample-write pass', () => {

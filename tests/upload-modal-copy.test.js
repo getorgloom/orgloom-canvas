@@ -311,6 +311,77 @@ function renderResults(results, deletes = []) {
 	return { html: content.innerHTML, confirm, cancel, summary, state };
 }
 
+test('unchanged upload results clear stale lookup baselines without writes or losing newer edits', () => {
+	for (const refresh of ['ok', 'missing', 'wrong-record']) {
+		const { state } = renderResults([]);
+		const record = {
+			id: 1,
+			objectName: 'Contact',
+			loadedFromId: '003000000000001AAA',
+			values: { Name: 'Contact', AccountId: '001000000000001AAA' },
+			loadedValues: { Name: 'Contact', AccountId: null },
+			slot: { kind: 'fields' },
+		};
+		const records = [record];
+		const snapshots = uploadModal.snapshotUploadRecords(
+			[{ tempId: 1, objectName: 'Contact', values: { ...record.values } }],
+			records,
+			[],
+		);
+		record.values.Name = 'Edited while checking';
+		state.canvasState.bulkRecords = records;
+		state.reconcileSyncedRecords = uploadModal.reconcileSyncedRecords;
+		const canonical =
+			refresh === 'missing'
+				? {}
+				: {
+						1: {
+							Id: refresh === 'ok' ? record.loadedFromId : '003000000000002AAA',
+							Name: 'Contact',
+							AccountId: '001000000000001AAA',
+						},
+					};
+		state.displayUploadResults(
+			[{ tempId: 1, id: record.loadedFromId, objectName: 'Contact', success: true, mode: 'unchanged' }],
+			'https://example.my.salesforce.com',
+			[],
+			canonical,
+			snapshots,
+		);
+		assert.equal(record.loadedValues.AccountId, refresh === 'ok' ? record.values.AccountId : null);
+		assert.equal(record.values.Name, 'Edited while checking');
+		assert.equal(record.loadedValues.Name, 'Contact');
+		assert.deepEqual(record.slot, { kind: 'fields' });
+	}
+});
+
+test('restricted picklist errors guide users to the controlling field without assuming the cause', () => {
+	const { state } = renderResults([]);
+	state.canvasState.describeCache.Work__c = {
+		fields: [
+			{ name: 'Type__c', label: 'Work Type' },
+			{ name: 'Subtype__c', label: 'Subtype', controllerName: 'Type__c' },
+		],
+	};
+	const issue = {
+		recordId: 'work',
+		objectName: 'Work__c',
+		field: 'Subtype__c',
+		errorCode: 'INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST',
+		message: 'bad value for restricted picklist field: Migration',
+	};
+	const html = state.uploadIssueGroupsHtml([issue]);
+	assert.match(html, /Salesforce rejected a picklist value/);
+	assert.match(html, /Review Work Type, then choose an available Subtype value in the record editor and retry/);
+	assert.match(html, /bad value for restricted picklist field: Migration/);
+	assert.doesNotMatch(html, /Value isn’t an active picklist option/);
+	const unknown = state.uploadIssueGroupsHtml([{ ...issue, field: 'Unknown__c' }]);
+	assert.match(unknown, /Choose a picklist value available for this record/);
+	assert.doesNotMatch(unknown, /Review Work Type/);
+	const validation = state.uploadIssueGroupsHtml([{ ...issue, errorCode: 'FIELD_CUSTOM_VALIDATION_EXCEPTION' }]);
+	assert.doesNotMatch(validation, /Review Work Type/);
+});
+
 test('graph attempts use results for zero, partial, and complete success while preserving safe fallback', () => {
 	const start = source.indexOf('const allResults = (body && body.results) || [];');
 	const end = source.indexOf('\n\t\t\t\t\t} catch (err)', start);
@@ -1340,6 +1411,52 @@ test('recall preserves later field edits and reports retryable field outcomes', 
 	assert.match(batchStoreSource, /recalledAt: status === 'recalled' \? Date\.now\(\) : null/);
 });
 
+test('successful selected-field recall is green even when the batch has unselected changes', async () => {
+	const start = historySource.indexOf('async function _executeRecall(');
+	const end = historySource.indexOf('async function _forgetBatch(', start);
+	for (const scenario of [
+		{ body: { status: 'recall_partial', revertedFieldCount: 5 }, success: true },
+		{ body: { status: 'recalled', revertedFieldCount: 5 }, success: true },
+		{ body: { status: 'recall_partial', revertedFieldCount: 5, revertFailedFieldCount: 1 }, success: false },
+		{ body: { status: 'recall_partial', revertedFieldCount: 5, revertDriftSkippedCount: 1 }, success: false },
+		{
+			body: {
+				status: 'recall_partial',
+				revertedFieldCount: 5,
+				revertResults: [{ success: false, error: 'Denied' }],
+			},
+			success: false,
+		},
+		{
+			body: {
+				status: 'recall_partial',
+				revertedFieldCount: 5,
+				results: [{ success: false, error: 'Delete denied' }],
+			},
+			success: false,
+		},
+	]) {
+		const content = { innerHTML: '', querySelector: () => ({ addEventListener() {} }) };
+		const scope = {
+			deps: {},
+			refreshCapabilities: async () => {},
+			hasCapability: () => true,
+			csrfFetch: async () => ({ ok: true, json: async () => scenario.body }),
+			refreshCanvasAfterRecall: null,
+			escapeHtml: (value) => String(value),
+		};
+		vm.runInNewContext(historySource.slice(start, end), scope);
+		await scope._executeRecall('batch', { querySelector: () => content }, [], [], [], [], () => {});
+		if (scenario.success) {
+			assert.match(content.innerHTML, /<div class="banner success">5 field values restored<\/div>/);
+			assert.doesNotMatch(content.innerHTML, /Remaining changes|banner error/);
+		} else {
+			assert.match(content.innerHTML, /banner error/);
+			assert.match(content.innerHTML, /Remaining changes can be retried/);
+		}
+	}
+});
+
 test('recall review identifies linked records and previews each field after recall', () => {
 	assert.match(historySource, /escapeHtml\(objectLabel\) \+[\s\S]*?' - '/);
 	assert.match(historySource, /View in Salesforce/);
@@ -1377,10 +1494,40 @@ test('recall is visibly locked without permission and rechecked before Salesforc
 	assert.match(routesSource, /app\.post\('\/api\/upload-batches\/:id\/recall'[\s\S]*_gateRecallUpload/);
 });
 
+test('desktop uncertain uploads show a plain message without a separate recovery workflow', () => {
+	const start = source.indexOf('function renderAttemptIncomplete(');
+	const end = source.indexOf('function displayUploadResults(', start);
+	for (const desktop of [true, false]) {
+		const content = { innerHTML: '' };
+		const button = {};
+		const close = () => {};
+		vm.runInNewContext(
+			source.slice(start, end) + '\nrenderAttemptIncomplete({ message: "3 records have an unknown outcome." });',
+			{
+				window: { ORGLOOM_DESKTOP_LIVE: desktop },
+				uploadModal: { querySelector: (selector) => (selector === '#upload-modal-content' ? content : button) },
+				escapeHtml: String,
+				closeUploadModal: close,
+			},
+		);
+		assert.match(content.innerHTML, /3 records have an unknown outcome/);
+		assert.equal(button.textContent, 'Close');
+		assert.equal(button.onclick, close);
+		if (desktop)
+			assert.doesNotMatch(
+				content.innerHTML,
+				/Upload History|Before uploading|Review Interrupted|Command Palette|<ol|<button/i,
+			);
+		else assert.match(content.innerHTML, /Upload History/);
+	}
+});
+
 test('upload conflicts require exact current-value review before any write', () => {
 	assert.match(source, /Salesforce changed since this canvas was loaded/);
 	assert.equal((source.match(/Salesforce changed since this canvas was loaded/g) || []).length, 1);
-	assert.match(source, /Original value[\s\S]*Current Salesforce value[\s\S]*Value after upload/);
+	assert.match(source, /Value when loaded[\s\S]*Current Salesforce value[\s\S]*Value after upload/);
+	assert.doesNotMatch(source, /This imported canvas has no local comparison snapshot/);
+	assert.match(source, /banner warning upload-conflict-banner/);
 	assert.match(source, /uploadResultIdentityHtml\([\s\S]*record\.sfId[\s\S]*record\.objectName/);
 	assert.match(source, /View in Salesforce/);
 	assert.doesNotMatch(source, /If you continue, Recall will restore/);

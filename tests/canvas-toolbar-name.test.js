@@ -16,11 +16,17 @@ vm.runInContext(toolbarSource, toolbarSandbox);
 const { toolbarCanvasAccess } = toolbarSandbox.window.OrgLoom.bulkToolbar._test;
 
 test('toolbar honors a staged Editor role before currentCanvas is installed', () => {
-	assert.deepEqual({ ...toolbarCanvasAccess(null, 'editor') }, { isRecipient: true, canPersistCanvas: true });
-	assert.deepEqual({ ...toolbarCanvasAccess(null, 'viewer') }, { isRecipient: true, canPersistCanvas: false });
+	assert.deepEqual(
+		{ ...toolbarCanvasAccess(null, 'editor') },
+		{ isRecipient: true, canPersistCanvas: true, canManageCanvas: false },
+	);
+	assert.deepEqual(
+		{ ...toolbarCanvasAccess(null, 'viewer') },
+		{ isRecipient: true, canPersistCanvas: false, canManageCanvas: false },
+	);
 	assert.deepEqual(
 		{ ...toolbarCanvasAccess({ id: 'owned', ownedByMe: true }, null) },
-		{ isRecipient: false, canPersistCanvas: true },
+		{ isRecipient: false, canPersistCanvas: true, canManageCanvas: true },
 	);
 });
 
@@ -80,7 +86,7 @@ test('the canvas surface makes save state and the primary save action explicit',
 	assert.match(toolbarSource, /return 'Unsaved changes'/);
 	assert.match(toolbarSource, /return 'Save failed \\u00B7 Try again'/);
 	assert.match(toolbarSource, /data-bulk-save-primary/);
-	assert.match(toolbarSource, /Save \/ export \\u25BC/);
+	assert.doesNotMatch(toolbarSource, /Save \/ export \\u25BC/);
 	assert.match(appSource, /_canvasSaveState\.refresh\(\)/);
 	assert.match(appSource, /cmd && \(e\.key === 's' \|\| e\.key === 'S'\)/);
 	assert.match(saveLoadSource, /saveLabel: 'Save and continue'/);

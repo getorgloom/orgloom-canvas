@@ -12,6 +12,18 @@ vm.createContext(_sandbox);
 vm.runInContext(_src, _sandbox);
 const annotate = _sandbox.window.Orgloom.migrateAnnotate;
 
+test('destination checkbox rejects source picklist text but permits explicit boolean values', () => {
+	const target = { fields: [{ name: 'Active__c', type: 'boolean', createable: true }] };
+	for (const value of ['Yes', 'No', 1, 'not-a-checkbox']) {
+		const result = annotate.computeMigrationStatus({ values: { Active__c: value } }, target);
+		assert.equal(result.status, 'blocked');
+		assert.equal(result.issues[0].kind, 'boolean-mismatch');
+	}
+	for (const value of [true, false, 'true', 'false', ' TRUE ']) {
+		assert.equal(annotate.computeMigrationStatus({ values: { Active__c: value } }, target).status, 'ready');
+	}
+});
+
 function describe_(fields, recordTypes) {
 	return { fields: fields || [], recordTypes: recordTypes || [] };
 }
@@ -611,7 +623,15 @@ describe('applyMigrationPlan: normal canvas materialization', () => {
 				},
 				{
 					Milestone__c: {
-						fields: [{ name: 'Project__c', type: 'reference', createable: true, updateable: matched }],
+						fields: [
+							{
+								name: 'Project__c',
+								type: 'reference',
+								referenceTo: ['Project__c'],
+								createable: true,
+								updateable: matched,
+							},
+						],
 					},
 				},
 			);
@@ -761,6 +781,11 @@ describe('applyMigrationPlan: normal canvas materialization', () => {
 			[{ fromId: 2, toId: 1, fieldName: 'AccountId' }],
 			{ 1: { issues: [] }, 2: { issues: [] } },
 			{ 'Account::001TARGET': { Id: '001TARGET', Name: 'Destination account' } },
+			{
+				Contact: {
+					fields: [{ name: 'AccountId', type: 'reference', referenceTo: ['Account'], createable: true }],
+				},
+			},
 		);
 
 		assert.equal(contact.loadedFromId, undefined);
@@ -780,6 +805,11 @@ describe('applyMigrationPlan: normal canvas materialization', () => {
 			[{ fromId: 2, toId: 1, fieldName: 'AccountId' }],
 			{ 1: { issues: [] }, 2: { issues: [] } },
 			{},
+			{
+				Contact: {
+					fields: [{ name: 'AccountId', type: 'reference', referenceTo: ['Account'], createable: true }],
+				},
+			},
 		);
 		assert.equal(contact.values.AccountId, undefined);
 	});

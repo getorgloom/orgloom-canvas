@@ -1121,7 +1121,7 @@ const _RUN_SCRIPT_GATE_MESSAGES = Object.freeze({
 const _EXPORT_CANVAS_GATE_MESSAGES = Object.freeze({
 	'plan-insufficient': 'Exporting a canvas file is not available on this workspace plan.',
 	'member-grant-required':
-		'Canvas file export is not enabled for your account. Ask a workspace admin to grant you the Export canvas as file permission.',
+		'Canvas file export is not enabled for your account. Ask a workspace admin to grant you the Export Canvases (CSV/JSON) permission.',
 	'no-workspace': 'Select or create a workspace before exporting a canvas file.',
 	'not-a-member':
 		'Your account is not a member of the active workspace. Switch workspaces or ask a workspace admin to add you.',
@@ -1130,7 +1130,7 @@ const _EXPORT_CANVAS_GATE_MESSAGES = Object.freeze({
 const _EXPORT_RECORDS_GATE_MESSAGES = Object.freeze({
 	'plan-insufficient': 'Exporting records as CSV is not available on this workspace plan.',
 	'member-grant-required':
-		'CSV export is not enabled for your account. Ask a workspace admin to grant you the Export records as CSV permission.',
+		'CSV export is not enabled for your account. Ask a workspace admin to grant you the Export Canvases (CSV/JSON) permission.',
 	'no-workspace': 'Select or create a workspace before exporting records as CSV.',
 	'not-a-member':
 		'Your account is not a member of the active workspace. Switch workspaces or ask a workspace admin to add you.',
@@ -1704,7 +1704,7 @@ export function mountCanvasRoutes(app, options = {}) {
 	app.post('/api/capabilities/export-records/check', requireAccount, async (req, res, next) => {
 		try {
 			if (
-				!(await _gateCapability(req, res, 'export-records', 'export_records', {
+				!(await _gateCapability(req, res, 'export-canvas', 'export_records', {
 					messages: _EXPORT_RECORDS_GATE_MESSAGES,
 				}))
 			) {

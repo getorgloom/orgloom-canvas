@@ -13,11 +13,14 @@ function createHarness({
 	promptName = 'Saved before new',
 	records = [{ id: 1, objectName: 'Account' }],
 	exportAllowed = true,
+	canSaveOrExport = () => true,
 	supportsModal = false,
+	confirm = async () => true,
 } = {}) {
 	const requests = [];
 	const choiceCalls = [];
 	const promptCalls = [];
+	const confirmCalls = [];
 	const toasts = [];
 	const appendedModals = [];
 	let starts = 0;
@@ -59,6 +62,7 @@ function createHarness({
 		bulkRecords: records,
 	};
 	const api = window.OrgLoom.canvasSaveLoad.mount({
+		canSaveOrExport,
 		canvasState,
 		csrfFetch: async (url, options = {}) => {
 			requests.push({ url, options });
@@ -89,7 +93,10 @@ function createHarness({
 		showBulkToast(message, kind) {
 			toasts.push({ message, kind });
 		},
-		showConfirmDialog: async () => true,
+		showConfirmDialog: async (options) => {
+			confirmCalls.push(options);
+			return confirm(options);
+		},
 		showPromptModal: async (options) => {
 			promptCalls.push(options);
 			return promptName;
@@ -151,6 +158,7 @@ function createHarness({
 		requests,
 		choiceCalls,
 		promptCalls,
+		confirmCalls,
 		toasts,
 		appendedModals,
 		get starts() {
@@ -164,6 +172,66 @@ function createHarness({
 		},
 	};
 }
+
+test('viewer and contributor action guards prevent save copies and exports even with feature grants', async () => {
+	for (const role of ['viewer', 'contributor']) {
+		const h = createHarness({
+			currentCanvas: { id: 'shared-1', ownedByMe: false, recipientRole: role },
+			canSaveOrExport: () => false,
+		});
+		h.api.showSaveMenu({});
+		await h.api.promptCanvasSave();
+		await h.api.saveCanvasCopy();
+		await h.api.promptFileExport();
+		assert.equal(h.requests.length, 0);
+		assert.equal(h.promptCalls.length, 0);
+		assert.equal(h.downloads, 0);
+	}
+});
+
+test('overwriting a saved canvas requires confirmation and preserves version checks', async () => {
+	const h = createHarness({
+		currentCanvas: { id: 'saved-1', title: 'Migration test', ownedByMe: true, versionId: 'v1' },
+	});
+	assert.equal(await h.api.saveExistingCanvas(), true);
+	assert.equal(h.confirmCalls.length, 1);
+	assert.match(h.confirmCalls[0].message, /Migration test/);
+	assert.equal(h.confirmCalls[0].confirmLabel, 'Overwrite');
+	assert.equal(h.requests.length, 1);
+	assert.equal(h.requests[0].options.method, 'PUT');
+	assert.equal(JSON.parse(h.requests[0].options.body).expectedVersionId, 'v1');
+});
+
+test('cancelling overwrite leaves the saved canvas and local changes untouched', async () => {
+	const currentCanvas = { id: 'saved-1', title: 'Migration test', ownedByMe: true, versionId: 'v1' };
+	const h = createHarness({ currentCanvas, confirm: async () => false });
+	assert.equal(await h.api.saveExistingCanvas(), false);
+	assert.equal(h.requests.length, 0);
+	assert.equal(h.canvasState.currentCanvas, currentCanvas);
+	assert.equal(h.canvasState.bulkRecords.length, 1);
+	assert.equal(h.toasts.length, 0);
+});
+
+test('new saves and copies do not ask to overwrite', async () => {
+	const h = createHarness({ currentCanvas: { id: 'saved-1', ownedByMe: true } });
+	assert.equal(await h.api.promptCanvasSave(), true);
+	await h.api.saveCanvasCopy();
+	assert.equal(h.confirmCalls.length, 0);
+	assert.equal(h.requests.length, 2);
+	assert.ok(h.requests.every((r) => r.options.method === 'POST'));
+});
+
+test('changing canvases while overwrite confirmation is open cancels the save', async () => {
+	const h = createHarness({
+		currentCanvas: { id: 'saved-1', ownedByMe: true },
+		confirm: async () => {
+			h.canvasState.currentCanvas = { id: 'saved-2', ownedByMe: true };
+			return true;
+		},
+	});
+	assert.equal(await h.api.saveExistingCanvas(), false);
+	assert.equal(h.requests.length, 0);
+});
 
 test('Canvases menu exposes a first-class New canvas action', () => {
 	assert.match(source, /data-new-canvas/);

@@ -230,7 +230,11 @@ test('shared-canvas recipients cannot publish the canvas to Salesforce', () => {
 });
 
 test('staged share roles keep toolbar and edit access stable while a canvas loads', () => {
-	assert.match(appSource, /function _canEditCanvasStructure\(\) \{\s*const shareRole = _getCanvasShareRole\(\)/);
+	assert.match(
+		appSource,
+		/function _canEditCanvasStructure\(\) \{\s*return _canvasActionAccess\(\)\.canPersistCanvas/,
+	);
+	assert.match(appSource, /bulkToolbar\.canvasAccess\(canvasState\.currentCanvas, _getCanvasShareRole\(\)\)/);
 	assert.match(toolbarSource, /toolbarCanvasAccess\(cc, getCanvasShareRole\(\)\)/);
 	assert.match(toolbarSource, /const isRecipient = canvasAccess\.isRecipient/);
 	assert.match(toolbarSource, /const canPersistCanvas = canvasAccess\.canPersistCanvas/);
