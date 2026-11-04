@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2256" height="382" viewBox="0 0 1128 191">
+  <title>Org Loom — A canvas for Salesforce data.</title>
+  <rect width="1128" height="191" fill="#181b20"/>
+  <g stroke="#2a2e36" stroke-width="0.5" opacity="0.45">
+    <path d="M0 30H1128 M0 62H1128 M0 94H1128 M0 126H1128 M0 158H1128"/>
+  </g>
+  <text x="700" y="99" font-family="Segoe UI Black, Arial Black, sans-serif" font-weight="900" font-size="72" fill="#ede8dd" text-anchor="middle" letter-spacing="-0.5">ORG LOOM</text>
+  <rect x="654" y="117" width="92" height="4" fill="#e09240"/>
+  <text x="700" y="157" font-family="Segoe UI, Arial, sans-serif" font-weight="400" font-size="28" fill="#cfccc3" text-anchor="middle">A canvas for Salesforce data.</text>
+</svg>
