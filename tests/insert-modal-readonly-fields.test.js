@@ -66,6 +66,23 @@ const {
 	recordRichTextForEditor,
 } = sandbox.window.OrgLoom.insertModal._test;
 
+test('Salesforce read-only records are not mislabeled as shared-canvas restrictions', () => {
+	const expression = source.match(/const accessNotice = ([\s\S]*?);\s*if \(accessNotice\)/)[1];
+	const record = { loadedFromId: '001000000000001AAA' };
+	const notice = (shareRole, recipientCanEdit) =>
+		vm.runInNewContext(expression, {
+			shareRole,
+			recipientCanEdit,
+			sharedRecordEditAccess,
+			canvasState: { currentRecordRef: record },
+			_slotAssignmentState: () => null,
+		});
+	assert.equal(notice(null, false), '');
+	assert.equal(notice('editor', false), '');
+	assert.equal(notice('viewer', false), 'Read-only on this shared canvas.');
+	assert.equal(notice('contributor', false), 'Read-only on this shared canvas.');
+});
+
 test('external-key references use a bounded text input without lookup resolution', () => {
 	const externalLookup = {
 		name: 'ExternalParent__c',

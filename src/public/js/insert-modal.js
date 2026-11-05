@@ -3024,9 +3024,13 @@
 					canvasState.currentRecordRef &&
 					canvasState.currentRecordRef.loadedFromId
 				) {
-					const accessNotice = !recipientCanEdit
+					const accessNotice = !sharedRecordEditAccess(
+						shareRole,
+						canvasState.currentRecordRef,
+						_slotAssignmentState(canvasState.currentRecordRef),
+					)
 						? 'Read-only on this shared canvas.'
-						: shareRole === 'contributor'
+						: recipientCanEdit && shareRole === 'contributor'
 							? 'Your changes will be submitted to the canvas owner for review.'
 							: '';
 					if (accessNotice) {

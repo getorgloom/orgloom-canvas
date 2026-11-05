@@ -25,6 +25,14 @@ test('upload cleanup preserves RecordTypeId while removing system and unknown fi
 	assert.equal(uploadModal.shouldStripUploadField('Source_Only__c', knownFields), true);
 });
 
+test('upload cleanup preserves described OwnerId but strips audit fields', () => {
+	const knownFields = new Set(['OwnerId', 'CreatedById', 'LastModifiedById']);
+	assert.equal(uploadModal.shouldStripUploadField('OwnerId', knownFields), false);
+	assert.equal(uploadModal.shouldStripUploadField('CreatedById', knownFields), true);
+	assert.equal(uploadModal.shouldStripUploadField('LastModifiedById', knownFields), true);
+	assert.equal(uploadModal.shouldStripUploadField('OwnerId', new Set()), true);
+});
+
 test('record access excludes only the operation Salesforce will reject', () => {
 	const readOnlyUpdate = {
 		loadedFromId: '001000000000001AAA',
