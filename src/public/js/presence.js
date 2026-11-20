@@ -446,7 +446,7 @@
 						'<span class="presence-cursor-label"></span>';
 					layer.appendChild(el);
 				}
-				el.style.color = peer.color;
+				el.style.color = peerColor(peer);
 				let localX, localY;
 				if (peer.cursor.world) {
 					const local = _worldToLayerLocal(peer.cursor.x, peer.cursor.y);
@@ -467,11 +467,14 @@
 				const label = el.querySelector('.presence-cursor-label');
 				if (label) {
 					label.textContent = peer.displayName;
-					label.style.backgroundColor = peer.color;
+					label.style.backgroundColor = peerColor(peer);
 				}
 			}
 
 			function _positionChipStrip() {}
+			function peerColor(peer) {
+				return typeof peer.color === 'string' && /^#[0-9a-f]{6}$/i.test(peer.color) ? peer.color : '#e09240';
+			}
 
 			function _renderChips() {
 				const strip = _ensurePresenceChips();
@@ -480,23 +483,21 @@
 				}
 				const peersArr = Array.from(_peers.values());
 				if (peersArr.length === 0) {
-					strip.innerHTML = '';
+					strip.replaceChildren();
 					strip.style.display = 'none';
 					return;
 				}
 				strip.style.display = '';
-				strip.innerHTML = peersArr
-					.map(
-						(p) =>
-							'<span class="presence-chip" title="' +
-							escapeHtml(p.displayName) +
-							' is on this canvas" style="background:' +
-							p.color +
-							'">' +
-							escapeHtml(_initials(p.displayName)) +
-							'</span>',
-					)
-					.join('');
+				strip.replaceChildren(
+					...peersArr.map((peer) => {
+						const chip = document.createElement('span');
+						chip.className = 'presence-chip';
+						chip.title = peer.displayName + ' is on this canvas';
+						chip.textContent = _initials(peer.displayName);
+						chip.style.backgroundColor = peerColor(peer);
+						return chip;
+					}),
+				);
 				_positionChipStrip();
 			}
 
@@ -993,12 +994,12 @@
 					return;
 				}
 				card.setAttribute('data-presence-focus-by', peer.connectionId);
-				card.style.setProperty('--presence-focus-color', peer.color);
+				card.style.setProperty('--presence-focus-color', peerColor(peer));
 				const label = document.createElement('div');
 				label.className = 'presence-focus-label';
 				label.setAttribute('data-presence-focus', peer.connectionId);
 				label.textContent = (peer.displayName || 'Someone') + ' viewing';
-				label.style.backgroundColor = peer.color;
+				label.style.backgroundColor = peerColor(peer);
 				card.appendChild(label);
 			}
 			function _reapplyAllFocus() {

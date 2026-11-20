@@ -552,7 +552,7 @@
 					if (!r.ok) {
 						throw new Error((body && (body.message || body.error)) || 'HTTP ' + r.status);
 					}
-					const count = body.count || 0;
+					const count = Number.isSafeInteger(body.count) && body.count >= 0 ? body.count : 0;
 					const pageWindow = _browsePageWindow(
 						count,
 						_state.limit,
@@ -578,14 +578,14 @@
 					_renderSelectionSummary(content);
 					_updateLoadButton(content);
 					const pageInfo = content.querySelector('.rb-page-info');
-					if (body.count > _state.limit) {
+					if (count > _state.limit) {
 						pageInfo.innerHTML =
 							'Showing ' +
 							pageWindow.start +
 							'–' +
 							pageWindow.end +
 							' of ' +
-							body.count +
+							count +
 							' · ' +
 							'<button type="button" class="rb-page-btn" data-rb-prev' +
 							(!pageWindow.hasPrev ? ' disabled' : '') +

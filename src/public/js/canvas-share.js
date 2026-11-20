@@ -68,6 +68,9 @@
 						.toUpperCase();
 
 				async function runSearch(q) {
+					if (_picked || input.hidden) {
+						return;
+					}
 					const mySeq = ++_seq;
 					results.hidden = false;
 					results.innerHTML = '<div class="sf-user-picker-empty">Searching…</div>';
@@ -140,6 +143,11 @@
 				}
 
 				function pick(u) {
+					// A cached suggestion can be selected before the next debounced
+					// search starts. Cancel that timer and invalidate in-flight replies
+					// so the results cannot reopen over the role and Share controls.
+					clearTimeout(_debounce);
+					_seq += 1;
 					_picked = u;
 					input.value = '';
 					input.hidden = true;
@@ -165,14 +173,14 @@
 				}
 
 				function clear(options) {
+					clearTimeout(_debounce);
+					_seq += 1;
 					_picked = null;
 					selected.hidden = true;
 					selected.innerHTML = '';
 					input.hidden = false;
 					input.value = '';
 					if (options && options.focus === false) {
-						_seq += 1;
-						clearTimeout(_debounce);
 						results.hidden = true;
 					} else {
 						input.focus();
@@ -398,8 +406,8 @@
 							listEl.innerHTML = '<div class="tag cs-manage-empty">Only you can open this canvas.</div>';
 							return;
 						}
-						const roleOptions = (selectedRole) =>
-							['viewer', 'contributor', 'editor', 'none']
+						const roleOptions = (selectedRole, canChangeRole) =>
+							(canChangeRole ? ['viewer', 'contributor', 'editor', 'none'] : [selectedRole, 'none'])
 								.map(
 									(role) =>
 										'<option value="' +
@@ -413,10 +421,16 @@
 								.join('');
 						listEl.innerHTML = directShares
 							.map((share) => {
-								const role = share.role || (share.accessLevel === 'Collaborator' ? 'editor' : 'viewer');
+								const role = ['viewer', 'contributor', 'editor'].includes(share.role)
+									? share.role
+									: share.accessLevel === 'Collaborator'
+										? 'editor'
+										: 'viewer';
 								return (
 									'<div class="cs-link-row" data-sf-user-id="' +
-									escapeHtml(share.sfUserId) +
+									escapeHtml(share.sfUserId || '') +
+									'" data-grant-id="' +
+									escapeHtml(share.grantId || '') +
 									'">' +
 									'<div class="cs-link-person">' +
 									'<span class="cs-link-person-name">' +
@@ -429,7 +443,7 @@
 									'" data-original-role="' +
 									role +
 									'">' +
-									roleOptions(role) +
+									roleOptions(role, Boolean(share.sfUserId)) +
 									'</select>' +
 									'<button type="button" class="button cs-access-save" hidden>Save</button>' +
 									'</div>' +
@@ -472,8 +486,8 @@
 									const updateResponse = await csrfFetch(
 										'/api/canvas/' +
 											encodeURIComponent(canvasId) +
-											'/direct-shares/' +
-											encodeURIComponent(sfUserId),
+											(sfUserId ? '/direct-shares/' : '/share-grants/') +
+											encodeURIComponent(sfUserId || row.dataset.grantId),
 										revokeAccess
 											? {
 													method: 'DELETE',

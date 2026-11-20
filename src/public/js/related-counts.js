@@ -49,7 +49,7 @@
 							return 0;
 						}
 						const body = await r.json();
-						const c = body && typeof body.count === 'number' ? body.count : 0;
+						const c = Number.isSafeInteger(body?.count) && body.count >= 0 ? body.count : 0;
 						_relatedCountCache.set(key, c);
 						return c;
 					})
@@ -127,8 +127,9 @@
 						const allCounts = responses.flatMap((b) => (b && b.counts) || []);
 						allCounts.forEach((c) => {
 							const key = _countCacheKey(c.name, c.field, c.id);
-							_relatedCountCache.set(key, c.count || 0);
-							result.set(key, c.count || 0);
+							const count = Number.isSafeInteger(c.count) && c.count >= 0 ? c.count : 0;
+							_relatedCountCache.set(key, count);
+							result.set(key, count);
 						});
 						toFetch.forEach((x) => {
 							if (!result.has(x.key)) {

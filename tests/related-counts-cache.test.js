@@ -8,6 +8,31 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.resolve(here, '../src/public/js/related-counts.js'), 'utf8');
 
+test('single and batch probes cache only nonnegative integer counts', async () => {
+	const window = {};
+	vm.runInNewContext(source, { window });
+	const counts = [0, 75, '1"><img src=x>', -1, 1.5];
+	const api = window.OrgLoom.relatedCounts.mount({
+		canvasState: {},
+		fetchGraphData: async () => ({}),
+		csrfFetch: async (url, options) => {
+			if (options.method === 'POST') {
+				const { probes } = JSON.parse(options.body);
+				return Response.json({ counts: probes.map((probe, i) => ({ ...probe, count: counts[i] })) });
+			}
+			const id = new URL(url, 'https://example.test').searchParams.get('id');
+			return Response.json({ count: counts[Number(id)] });
+		},
+	});
+	const probes = counts.map((_, i) => ({ objectName: 'Contact', field: 'AccountId', id: 'batch' + i }));
+	const batch = await api.fetchRelatedCountsBatch(probes);
+	for (const [i, expected] of [0, 75, 0, 0, 0].entries()) {
+		assert.equal(batch.get('Contact|AccountId|batch' + i), expected);
+		assert.equal(await api.fetchRelatedCount('Contact', 'AccountId', 'batch' + i), expected);
+		assert.equal(await api.fetchRelatedCount('Contact', 'AccountId', String(i)), expected);
+	}
+});
+
 for (const count of [51, 200, 201]) {
 	test(`explicit related load requests the supported batch for ${count} matches`, async () => {
 		const window = {};

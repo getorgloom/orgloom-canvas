@@ -2699,11 +2699,15 @@ function csrfFetch(url, options) {
 			return;
 		}
 		const total =
-			(mm.summary && mm.summary.total) ||
-			(canvasState.bulkRecords || []).filter((record) => record && !record.isTypeNode).length;
+			Number.isSafeInteger(mm.summary?.total) && mm.summary.total > 0
+				? mm.summary.total
+				: (canvasState.bulkRecords || []).filter((record) => record && !record.isTypeNode).length;
 		const preparation = mm.preparation || {};
 		const preparationNotes = [];
-		if (preparation.excludedRecordRequestCount > 0) {
+		if (
+			Number.isSafeInteger(preparation.excludedRecordRequestCount) &&
+			preparation.excludedRecordRequestCount > 0
+		) {
 			preparationNotes.push(
 				preparation.excludedRecordRequestCount +
 					' incomplete record request' +
@@ -2711,7 +2715,7 @@ function csrfFetch(url, options) {
 					' excluded',
 			);
 		}
-		if (preparation.excludedArtifactCount > 0) {
+		if (Number.isSafeInteger(preparation.excludedArtifactCount) && preparation.excludedArtifactCount > 0) {
 			preparationNotes.push(
 				preparation.excludedArtifactCount +
 					' canvas-only item' +
@@ -2719,7 +2723,10 @@ function csrfFetch(url, options) {
 					' excluded',
 			);
 		}
-		if (preparation.removedRequestMetadataCount > 0) {
+		if (
+			Number.isSafeInteger(preparation.removedRequestMetadataCount) &&
+			preparation.removedRequestMetadataCount > 0
+		) {
 			preparationNotes.push(
 				'collaboration requests removed from ' +
 					preparation.removedRequestMetadataCount +

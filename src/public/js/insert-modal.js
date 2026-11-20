@@ -5086,7 +5086,8 @@
 					const dAttr = disabled ? ' disabled' : '';
 					return '<select id="' + id + '" name="' + name + '"' + dAttr + '>' + opts + '</select>';
 				}
-				const maxlenAttr = f.length ? ' maxlength="' + f.length + '"' : '';
+				const maxlenAttr =
+					Number.isSafeInteger(f.length) && f.length > 0 ? ' maxlength="' + f.length + '"' : '';
 				switch (f.type) {
 					case 'boolean':
 						return (

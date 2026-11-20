@@ -161,24 +161,31 @@
 				}
 
 				function renderPreview(body) {
-					const byObject = {};
+					const byObject = Object.create(null);
 					for (const rec of body.records) {
 						byObject[rec.objectName] = (byObject[rec.objectName] || 0) + 1;
 					}
 					const breakdown = Object.entries(byObject)
 						.map(([n, c]) => escapeHtml(n) + ': ' + c)
 						.join(' \u00b7 ');
+					const returned =
+						Number.isSafeInteger(body.returned) && body.returned >= 0 ? body.returned : body.records.length;
+					const cap = Number.isSafeInteger(body.cap) && body.cap > 0 ? body.cap : 500;
+					const matchCount =
+						Number.isSafeInteger(body.totalSize) && body.totalSize >= 0
+							? 'Query matches ' + body.totalSize + ' records'
+							: 'Query results were truncated';
 					const truncationNote = body.capped
 						? '<div class="banner">Hit the ' +
-							(body.cap || 500) +
+							cap +
 							'-record import cap; showing the first ' +
-							body.returned +
+							returned +
 							'. There may be more; add a WHERE clause or a smaller LIMIT to narrow.</div>'
 						: body.truncated
-							? '<div class="banner">Query matches ' +
-								body.totalSize +
-								' records; showing the first ' +
-								body.returned +
+							? '<div class="banner">' +
+								matchCount +
+								'; showing the first ' +
+								returned +
 								'. Add a WHERE clause or LIMIT to narrow.</div>'
 							: '';
 					const sfBase = (window.SF_INSTANCE_URL || '').replace(/[/]+$/, '');

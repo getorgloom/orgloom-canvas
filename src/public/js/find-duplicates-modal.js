@@ -380,7 +380,7 @@
 								: '<span class="fdm-badge fdm-badge--draft" title="Draft record, not yet in Salesforce">draft</span>';
 							const gotoBtn =
 								'<button type="button" class="fdm-row-goto" data-fdm-goto="' +
-								rec.id +
+								escapeHtml(rec.id) +
 								'" title="Pan the canvas to this record and flash it" aria-label="Go to this record on the canvas">' +
 								'<span aria-hidden="true">&#8689;</span>' +
 								'</button>';
@@ -395,7 +395,7 @@
 								badge +
 								'</span>' +
 								'<select class="fdm-row-action" data-fdm-action="' +
-								rec.id +
+								escapeHtml(rec.id) +
 								'" data-object="' +
 								escapeHtml(section.objectName) +
 								'" aria-label="Action for ' +

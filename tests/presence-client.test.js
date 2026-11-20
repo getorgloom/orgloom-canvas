@@ -28,6 +28,10 @@ function element() {
 			children.push(child);
 			return child;
 		},
+		replaceChildren(...items) {
+			children.splice(0);
+			items.forEach((item) => el.appendChild(item));
+		},
 		setAttribute(name, value) {
 			attributes.set(name, String(value));
 		},
@@ -94,10 +98,11 @@ function mountPresence({
 	let host = hostInitially ? element() : null;
 	const graph = { querySelector: () => host };
 	const cards = new Map(records.map((record) => [String(record.id), element()]));
+	const statusStrip = element();
 	const document = {
 		body: element(),
 		createElement: element,
-		getElementById: () => element(),
+		getElementById: (id) => (id === 'canvas-status-strip' ? statusStrip : element()),
 		querySelector: (selector) => {
 			const match = /^\[data-rec-id="([^"]+)"\]$/.exec(selector);
 			return match ? cards.get(match[1]) || null : null;
@@ -246,6 +251,7 @@ function mountPresence({
 		autoPanSuppressions,
 		appliedSnapshots,
 		body: document.body,
+		statusStrip,
 		sources,
 		reloadCount: () => reloads,
 		move(x = 20, y = 30, elapsed = 101) {
@@ -284,6 +290,23 @@ function mountPresence({
 }
 
 describe('presence client request gating', () => {
+	test('peer chips display names as text and accept only hex colors', () => {
+		const harness = mountPresence();
+		harness.api.subscribeToCanvas('draft-11111111-1111-4111-8111-111111111111');
+		const hostileName = '<img src=x>';
+		harness.sources[0].emit('presence-init', {
+			you: { connectionId: 'self' },
+			peers: [
+				{ connectionId: '1', displayName: hostileName, color: 'red" data-injected="true' },
+				{ connectionId: '2', displayName: 'Jane Smith', color: '#6fa9d6' },
+			],
+		});
+		const [first, second] = harness.statusStrip._children[0]._children;
+		assert.equal(first.title, hostileName + ' is on this canvas');
+		assert.equal(first.style.backgroundColor, '#e09240');
+		assert.equal(second.textContent, 'JS');
+		assert.equal(second.style.backgroundColor, '#6fa9d6');
+	});
 	test('reloading or switching canvases cannot publish temporary removals and resumes genuine edits', async () => {
 		for (const nextId of ['069000000000001AAA', '069000000000002AAA']) {
 			const record = {

@@ -10,7 +10,6 @@ const _ts_saas = (typeof saasEnabled !== 'undefined') ? !!saasEnabled : false;
 const _ts_onCanvas = _ts_path === (_ts_saas ? '/canvas' : '/');
 const _ts_onDocs = _ts_path === '/docs';
 const _ts_playground = (typeof playgroundMode !== 'undefined') ? !!playgroundMode : false;
-const _ts_canvasHref = _ts_saas ? '/canvas' : '/';
 const _ts_sfControlPaths = new Set([_ts_saas ? '/canvas' : '/']);
 const _ts_showSfControl = _ts_sfControlPaths.has(_ts_path);
 %>
@@ -23,13 +22,6 @@ const _ts_showSfControl = _ts_sfControlPaths.has(_ts_path);
 		<% } else { %>
 			<a class="app-brand" href="/" title="Org Loom">Org Loom</a>
 		<% } %>
-		<% if (_ts_user && _ts_saas) { %>
-			<% if (_ts_playground) { %>
-				<span class="app-plan-chip app-plan-chip--pro" title="Demo runs on the Pro plan. Sign up to keep it.">Pro</span>
-			<% } else { %>
-				<div class="app-plan-mount" id="app-plan-mount" hidden></div>
-			<% } %>
-		<% } %>
 	</div>
 	<% if (_ts_user && _ts_playground) { %>
 		<div class="app-top-strip-right">
@@ -39,9 +31,6 @@ const _ts_showSfControl = _ts_sfControlPaths.has(_ts_path);
 	<% } %>
 	<% if (_ts_user && !_ts_playground) { %>
 		<div class="app-top-strip-right">
-			<% if (!_ts_onCanvas) { %>
-				<a class="app-nav-link" href="<%= _ts_canvasHref %>">Canvas</a>
-			<% } %>
 			<% if (_ts_onCanvas) { %>
 				<button type="button" class="app-utility-btn" data-app-canvases title="Open a saved canvas from your active workspace">
 					<svg class="app-utility-btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

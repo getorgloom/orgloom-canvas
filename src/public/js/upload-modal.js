@@ -716,11 +716,33 @@
 			const csrfFetch = deps.csrfFetch;
 			const escapeHtml = deps.escapeHtml;
 			const safeLoginHref = (u) => {
-				if (typeof u === 'string' && /^\/(?![/\\])/.test(u)) {
-					return escapeHtml(u);
+				if (typeof u === 'string' && /^\/(?![/\\])/.test(u) && !/\p{Cc}/u.test(u)) {
+					try {
+						const url = new URL(u, window.location.href);
+						if (url.origin === window.location.origin && ['http:', 'https:'].includes(url.protocol)) {
+							return escapeHtml(u);
+						}
+					} catch (_error) {
+						// Invalid URLs use the default sign-in route.
+					}
 				}
 				return '/auth/login';
 			};
+			function validCount(value) {
+				return Number.isSafeInteger(value) && value >= 0;
+			}
+			function quotaUsageHtml(body) {
+				if (!validCount(body?.uploadsUsed) || !validCount(body?.uploadCap)) {
+					return '';
+				}
+				return (
+					'<p class="tag" style="margin-top:0.4em">Used <strong>' +
+					body.uploadsUsed +
+					'</strong> of ' +
+					body.uploadCap +
+					' uploads this month.</p>'
+				);
+			}
 			const showBulkToast = deps.showBulkToast;
 			const showConfirmDialog = deps.showConfirmDialog;
 			const showBulkSwitchWarning = deps.showBulkSwitchWarning;
@@ -2269,13 +2291,7 @@
 								'<div class="banner error">' +
 								escapeHtml(body.error || 'Upload cap reached.') +
 								'</div>' +
-								(body.uploadsUsed != null && body.uploadCap != null
-									? '<p class="tag" style="margin-top:0.4em">Used <strong>' +
-										body.uploadsUsed +
-										'</strong> of ' +
-										body.uploadCap +
-										' uploads this month.</p>'
-									: '') +
+								quotaUsageHtml(body) +
 								'<div style="display:flex;gap:0.5em;align-items:center;margin-top:0.7em;flex-wrap:wrap">' +
 								'<a class="button" href="/workspace/upgrade">Upgrade to Pro &rarr;</a>' +
 								'<a class="tag" href="/pricing" target="_blank" rel="noopener">Compare plans</a>' +
@@ -2587,9 +2603,9 @@
 								.map((g) => {
 									const k = jobKey(lvl.level, g.operation, g.objectName);
 									const st = jobState.get(k) || {};
-									const processed = st.processed || 0;
-									const failed = st.failed || 0;
-									const total = g.count;
+									const processed = validCount(st.processed) ? st.processed : 0;
+									const failed = validCount(st.failed) ? st.failed : 0;
+									const total = validCount(g.count) ? g.count : 0;
 									const pct = total > 0 ? Math.min(100, Math.round((processed / total) * 100)) : 0;
 									const rawState = st.state || st.phase || 'queued';
 									const stateLabel = humanizeState(rawState);
@@ -2636,9 +2652,9 @@
 							return (
 								'<div class="bp-level">' +
 								'<div class="bp-level-head">Level ' +
-								(lvl.level + 1) +
+								(validCount(lvl.level) ? lvl.level + 1 : '—') +
 								' of ' +
-								plan.totalLevels +
+								(validCount(plan.totalLevels) ? plan.totalLevels : '—') +
 								'</div>' +
 								groups +
 								'</div>'
@@ -2671,13 +2687,7 @@
 						'<div class="banner error">' +
 						escapeHtml((body && body.error) || 'Upload cap reached.') +
 						'</div>' +
-						(body && body.uploadsUsed != null && body.uploadCap != null
-							? '<p class="tag" style="margin-top:0.4em">Used <strong>' +
-								body.uploadsUsed +
-								'</strong> of ' +
-								body.uploadCap +
-								' uploads this month.</p>'
-							: '') +
+						quotaUsageHtml(body) +
 						'<div style="display:flex;gap:0.5em;align-items:center;margin-top:0.7em;flex-wrap:wrap">' +
 						'<a class="button" href="/workspace/upgrade">Upgrade to Pro &rarr;</a>' +
 						'<a class="tag" href="/pricing" target="_blank" rel="noopener">Compare plans</a>' +
@@ -3295,7 +3305,15 @@
 				if (synced.length > 0) {
 					markCanvasGuideUploadComplete();
 				}
-				const sfBase = (instanceUrl || '').replace(/\/+$/, '');
+				let sfBase = '';
+				if (typeof instanceUrl === 'string' && instanceUrl) {
+					try {
+						const url = new URL(instanceUrl);
+						if (url.protocol === 'https:' && !url.username && !url.password) sfBase = url.origin;
+					} catch (_error) {
+						// Keep the results readable when Salesforce did not provide a valid instance URL.
+					}
+				}
 				const recordUrl = (objectName, id) =>
 					sfBase
 						? sfBase +

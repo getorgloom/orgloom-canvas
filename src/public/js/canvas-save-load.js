@@ -479,7 +479,7 @@
 						'<div class="modal-footer">' +
 						'<button type="button" class="button secondary" data-new-canvas-choice="cancel">Cancel</button>' +
 						'<button type="button" class="button secondary" data-new-canvas-choice="discard">' +
-						(opts.discardLabel || 'Start without saving') +
+						escapeHtml(opts.discardLabel || 'Start without saving') +
 						'</button>' +
 						saveButton +
 						'</div>' +

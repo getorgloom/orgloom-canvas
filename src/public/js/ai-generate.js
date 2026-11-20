@@ -524,9 +524,9 @@
 				const { plan } = aiGenState;
 				const body = aiGenModal.querySelector('#ai-gen-content');
 				const footer = aiGenModal.querySelector('#ai-gen-footer');
-				const records = plan.records || [];
-				const associations = plan.associations || [];
-				const warnings = plan.warnings || [];
+				const records = Array.isArray(plan.records) ? plan.records : [];
+				const associations = Array.isArray(plan.associations) ? plan.associations : [];
+				const warnings = Array.isArray(plan.warnings) ? plan.warnings : [];
 				const countsByType = new Map();
 				records.forEach((r) => {
 					countsByType.set(r.objectName, (countsByType.get(r.objectName) || 0) + 1);
@@ -615,8 +615,8 @@
 
 			function applyAiPlan(plan) {
 				// AI output is staged as new drafts. It never updates Salesforce or existing canvas records.
-				const records = plan.records || [];
-				const associations = plan.associations || [];
+				const records = Array.isArray(plan.records) ? plan.records : [];
+				const associations = Array.isArray(plan.associations) ? plan.associations : [];
 				const _aiCap = canvasCapCheck(records.length);
 				if (_aiCap.blocked) {
 					showBulkToast(_aiCap.reason);

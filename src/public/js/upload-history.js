@@ -419,7 +419,17 @@
 						'.'
 					: 'This older upload restores updated fields to the Salesforce values held by the canvas when the upload began.';
 
-				const sfBase = String((batch && batch.instanceUrl) || '').replace(/\/+$/, '');
+				let sfBase = '';
+				if (batch.instanceUrl) {
+					try {
+						const url = new URL(batch.instanceUrl);
+						if (url.protocol === 'https:' && !url.username && !url.password) {
+							sfBase = url.origin;
+						}
+					} catch {
+						// Older or malformed history entries can still be recalled without a record link.
+					}
+				}
 				function recordUrl(record) {
 					if (!sfBase || !record || !record.objectName || !record.sfId) {
 						return null;

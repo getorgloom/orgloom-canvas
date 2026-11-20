@@ -240,7 +240,7 @@ test('post-upload record opening pans to the card without changing zoom or block
 	assert.deepEqual(opened, [record, record, record, record]);
 });
 
-function renderResults(results, deletes = []) {
+function renderResults(results, deletes = [], instanceUrl = 'https://example.my.salesforce.com') {
 	const content = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
 	const confirm = {};
 	const cancel = { style: {} };
@@ -249,6 +249,7 @@ function renderResults(results, deletes = []) {
 	const noop = () => {};
 	const state = {
 		window: {},
+		URL,
 		_fixTasks: null,
 		recoveryJournal: uploadModal.createUploadRecoveryJournal(
 			{ getItem: () => null, setItem: () => {} },
@@ -307,7 +308,7 @@ function renderResults(results, deletes = []) {
 	vm.runInNewContext(source.slice(attrsStart, attrsEnd), state);
 	vm.runInNewContext(source.slice(groupsStart, groupsEnd), state);
 	vm.runInNewContext(source.slice(start, end), state);
-	state.displayUploadResults(results, 'https://example.my.salesforce.com', deletes);
+	state.displayUploadResults(results, instanceUrl, deletes);
 	return { html: content.innerHTML, confirm, cancel, summary, state };
 }
 
@@ -517,6 +518,15 @@ test('failed-record links use the access-aware editor and reject unavailable can
 	button.click();
 	assert.equal(opened.length, 3);
 	assert.equal(warnings.length, 2);
+});
+
+test('upload results omit record links with an unsafe instance URL', () => {
+	const result = { tempId: 'saved', objectName: 'Account', success: true, id: '001saved' };
+	for (const url of ['javascript:alert(1)//', 'https://salesforce.example@foreign.example', '//foreign.example']) {
+		const { html } = renderResults([result], [], url);
+		assert.doesNotMatch(html, /href=/);
+		assert.match(html, /1 record uploaded/);
+	}
 });
 
 test('partial results show the root error first and explain rollbacks once', () => {
