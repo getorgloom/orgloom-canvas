@@ -16,7 +16,12 @@ const _ts_showSfControl = _ts_sfControlPaths.has(_ts_path);
 <header class="app-top-strip">
 	<div class="app-top-strip-left">
 		<% if (_ts_playground) { %>
-			<span class="app-brand" title="Org Loom (demo)">Org Loom</span>
+			<a class="app-brand app-playground-brand" href="/?from=playground" title="Org Loom home">
+				<svg width="24" height="24" viewBox="0 0 9 9" fill="currentColor" aria-hidden="true" focusable="false">
+					<path d="M2 0h1v3H2zM4 0h1v5H4zM6 0h1v5H6zM0 2h5v1H0zM6 2h3v1H6zM0 4h9v1H0zM2 4h1v5H2zM4 6h1v3H4zM6 6h1v3H6zM0 6h3v1H0zM4 6h5v1H4z"/>
+				</svg>
+				<span>Org Loom</span>
+			</a>
 		<% } else if (_ts_onCanvas) { %>
 			<span class="app-brand" title="Org Loom">Org Loom</span>
 		<% } else { %>
@@ -25,7 +30,6 @@ const _ts_showSfControl = _ts_sfControlPaths.has(_ts_path);
 	</div>
 	<% if (_ts_user && _ts_playground) { %>
 		<div class="app-top-strip-right">
-			<a class="app-playground-signin-link" href="/sign-in">Sign in</a>
 			<a class="app-playground-signup-cta" href="/signup?from=playground">Join the open beta &rarr;</a>
 		</div>
 	<% } %>

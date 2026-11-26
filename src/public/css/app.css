@@ -143,6 +143,14 @@ body.canvas-page {
 	color: var(--accent);
 	border-bottom: 0;
 }
+.app-playground-brand {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+.app-playground-brand svg {
+	flex-shrink: 0;
+}
 span.app-brand {
 	cursor: default;
 }
@@ -4188,19 +4196,6 @@ tbody tr[data-row-open]:hover code {
 	filter: brightness(1.08);
 	color: var(--accent-text);
 	border-bottom: 0;
-}
-.app-playground-signin-link {
-	color: var(--ink-soft);
-	font-size: 0.85rem;
-	font-weight: 500;
-	text-decoration: none;
-	border-bottom: 0;
-	margin-right: 0.4em;
-	white-space: nowrap;
-}
-.app-playground-signin-link:hover {
-	color: var(--ink);
-	text-decoration: underline;
 }
 body:has(.app-playground-banner) .graph-overlay {
 	top: 84px;
