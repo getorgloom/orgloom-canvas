@@ -240,7 +240,7 @@ test('post-upload record opening pans to the card without changing zoom or block
 	assert.deepEqual(opened, [record, record, record, record]);
 });
 
-function renderResults(results, deletes = [], instanceUrl = 'https://example.my.salesforce.com') {
+function renderResults(results, deletes = [], instanceUrl = 'https://example.my.salesforce.com', playground = false) {
 	const content = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
 	const confirm = {};
 	const cancel = { style: {} };
@@ -248,7 +248,7 @@ function renderResults(results, deletes = [], instanceUrl = 'https://example.my.
 	const title = { textContent: '' };
 	const noop = () => {};
 	const state = {
-		window: {},
+		window: { ORGLOOM_MOCK: playground },
 		URL,
 		_fixTasks: null,
 		recoveryJournal: uploadModal.createUploadRecoveryJournal(
@@ -311,6 +311,19 @@ function renderResults(results, deletes = [], instanceUrl = 'https://example.my.
 	state.displayUploadResults(results, instanceUrl, deletes);
 	return { html: content.innerHTML, confirm, cancel, summary, state };
 }
+
+test('playground results describe simulated success without masking failures', () => {
+	const result = { tempId: 'demo', objectName: 'Account', success: true, id: '001demo' };
+	const demo = renderResults([result], [], undefined, true);
+	assert.match(demo.html, /Demo upload successful/);
+	assert.match(demo.html, /No records were written to Salesforce/);
+	const live = renderResults([result]);
+	assert.match(live.html, /1 record uploaded to Salesforce/);
+	assert.doesNotMatch(live.html, /Demo upload successful/);
+	const failed = renderResults([{ ...result, success: false, error: 'Demo error' }], [], undefined, true);
+	assert.doesNotMatch(failed.html, /Demo upload successful/);
+	assert.match(failed.html, /Demo error/);
+});
 
 test('unchanged upload results clear stale lookup baselines without writes or losing newer edits', () => {
 	for (const refresh of ['ok', 'missing', 'wrong-record']) {

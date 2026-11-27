@@ -350,6 +350,25 @@
 		return recordsFor(objectName).find((r) => idMatches(r.Id, id)) || null;
 	}
 
+	async function handleRecordsAccess(req) {
+		const body = await req.json().catch(() => ({}));
+		const records = Array.isArray(body.records) ? body.records : [];
+		if (records.length > 200) {
+			return jsonResponse({ error: 'too-many-records', max: 200 }, { status: 400 });
+		}
+		if (records.some((record) => !/^[a-zA-Z0-9]{15,18}$/.test(String(record?.sfId || '')))) {
+			return jsonResponse({ error: 'invalid-record-id' }, { status: 400 });
+		}
+		// Playground permissions are simulated locally, just like its record writes.
+		return jsonResponse({
+			results: records.map((record) => ({
+				tempId: record.tempId,
+				sfId: record.sfId,
+				access: { checked: true, hasReadAccess: true, hasEditAccess: true, hasDeleteAccess: true },
+			})),
+		});
+	}
+
 	async function handleRecordsRefresh(req) {
 		const MAX_RECORDS = 200;
 		const body = await req.json().catch(() => ({}));
@@ -1632,6 +1651,7 @@
 
 		{ method: 'POST', match: (u, req) => u.pathname === '/api/related-counts' && handleRelatedCountsPost(req) },
 		{ method: 'POST', match: (u, req) => u.pathname === '/api/records/refresh' && handleRecordsRefresh(req) },
+		{ method: 'POST', match: (u, req) => u.pathname === '/api/records/access' && handleRecordsAccess(req) },
 
 		{ method: 'GET', match: (u) => u.pathname === '/api/limits' && handleLimits() },
 

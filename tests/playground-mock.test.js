@@ -391,6 +391,24 @@ describe('dataset integrity: describes vs records', () => {
 });
 
 describe('core flows round-trip through the mock', () => {
+	test('upload record-access checks succeed locally for loaded demo records', async () => {
+		const beforeCount = realFetchCalls.length;
+		const records = Array.from(W.OrgLoomMock.records.Account.slice(0, 2), (record, index) => ({
+			tempId: 'access-' + index,
+			sfId: record.Id,
+		}));
+		const result = await call('POST', '/api/records/access', { records });
+		assert.equal(result.status, 200);
+		assert.deepEqual(
+			result.body.results,
+			records.map((record) => ({
+				...record,
+				access: { checked: true, hasReadAccess: true, hasEditAccess: true, hasDeleteAccess: true },
+			})),
+		);
+		assert.equal(realFetchCalls.length, beforeCount);
+	});
+
 	test('refresh returns current demo values using the production response contract', async () => {
 		const seed = W.OrgLoomMock.records.Account[0];
 		const result = await call('POST', '/api/records/refresh', {

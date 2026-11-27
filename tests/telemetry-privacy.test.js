@@ -10,13 +10,13 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.resolve(here, '../src');
 const saasSrc = path.resolve(here, '../../../apps/saas/src');
 
-test('PostHog never records canvas surfaces and hashes signed-in identity', () => {
+test('PostHog limits replay to public surfaces and hashes signed-in identity', () => {
 	const template = fs.readFileSync(path.join(src, 'views/partials/posthog.ejs'), 'utf8');
 	assert.match(template, /const _ph_signedIn =/);
-	assert.match(template, /const _ph_replayDisabled = _ph_signedIn/);
-	assert.match(template, /autocapture: <%= _ph_replayDisabled \? 'false' : 'true' %>/);
+	assert.match(template, /const _ph_replayDisabled = !_ph_playground && \(_ph_signedIn/);
+	assert.match(template, /autocapture: <%= \(_ph_replayDisabled \|\| _ph_playground\) \? 'false' : 'true' %>/);
 	assert.match(template, /disable_session_recording: <%= _ph_replayDisabled \? 'true' : 'false' %>/);
-	assert.match(template, /mask_all_text: <%= _ph_replayDisabled \? 'true' : 'false' %>/);
+	assert.match(template, /mask_all_text: <%= \(_ph_replayDisabled \|\| _ph_playground\) \? 'true' : 'false' %>/);
 	assert.match(template, /posthog\.identify\(<%- jsonForScript\('acct:' \+ accountIdHash\) %>/);
 	assert.doesNotMatch(template, /posthog\.identify\(<%- jsonForScript\(user\.id\) %>/);
 	assert.match(template, /before_send: function/);
