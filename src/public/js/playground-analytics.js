@@ -1,8 +1,15 @@
 /* Public demo interaction tracking: fixed action names, never record/field values. */
 (function () {
 	'use strict';
-	if (!window.ORGLOOM_MOCK || navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) return;
+	if (!window.ORGLOOM_MOCK || navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) {
+		return;
+	}
 	const actions = [
+		['[data-ccm-action="spawn"]', 'add_record_here'],
+		['[data-pending-pick-load]', 'import_record'],
+		['[data-pick-id]', 'pick_record'],
+		['[data-related-pick]', 'find_related'],
+		['[data-rel-object]', 'load_related'],
 		['[data-bulk-add-menu]', 'add_records_menu'],
 		['[data-bulk-ops]', 'tools_menu'],
 		['[data-bulk-share]', 'share_canvas'],
@@ -34,21 +41,41 @@
 		['[data-bulk-op="find-dupes"]', 'find_duplicates'],
 		['[data-bulk-op="generate-ai"]', 'generate_records'],
 		['[data-pg-convert-cancel]', 'continue_in_demo'],
-		[
-			'[data-pg-convert-go], [data-pg-ai-go], [data-pg-migration-go], .app-playground-signup-cta, .app-playground-banner-cta',
-			'join_beta',
-		],
-		['.app-playground-brand, .app-playground-banner-home', 'back_to_home'],
+		['[data-pg-convert-go], [data-pg-ai-go], [data-pg-migration-go], .app-playground-signup-cta', 'join_beta'],
+		['.app-playground-brand', 'back_to_home'],
 	];
 	document.addEventListener(
 		'click',
 		function (event) {
 			// The demo bridge re-dispatches clicks after its prompts; count the real click once.
-			if (!event.isTrusted || !event.target || typeof event.target.closest !== 'function') return;
+			if (!event.isTrusted || !event.target || typeof event.target.closest !== 'function') {
+				return;
+			}
 			const match = actions.find(([selector]) => event.target.closest(selector));
-			if (!match) return;
+			if (!match) {
+				return;
+			}
 			try {
 				window.posthog?.capture('playground_action_clicked', { action: match[1], page_path: '/playground' });
+				// A populated canvas can now be the tour's work, so count actual visitor actions.
+				const meaningful = [
+					'add_record_here',
+					'import_record',
+					'create_record',
+					'pick_record',
+					'load_records',
+					'load_related',
+					'load_query_results',
+					'save_record_draft',
+					'confirm_upload',
+				];
+				if (
+					meaningful.includes(match[1]) &&
+					!window.sessionStorage.getItem('orgloom.playground.firstActionFired')
+				) {
+					window.sessionStorage.setItem('orgloom.playground.firstActionFired', '1');
+					window.posthog?.capture('playground_first_action', { action: match[1] });
+				}
 			} catch (_) {
 				// Analytics must never interrupt the demo.
 			}

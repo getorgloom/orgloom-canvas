@@ -3331,10 +3331,7 @@
 				resultSummary.hidden = true;
 				resultSummary.textContent = '';
 				if (!hasFailures) {
-					if (window.ORGLOOM_MOCK && (synced.length > 0 || deleted.length > 0)) {
-						html +=
-							'<div class="banner success"><strong>Demo upload successful.</strong> No records were written to Salesforce.</div>';
-					} else if (synced.length > 0) {
+					if (synced.length > 0) {
 						html +=
 							'<div class="banner success"><strong>' +
 							recordCountText(synced.length, 'record', 'records') +

@@ -77,6 +77,8 @@
 		document.querySelectorAll('.ol-dialog-modal').forEach((el) => el.remove());
 		const modal = document.createElement('div');
 		modal.className = 'modal ol-dialog-modal';
+		const hasContent = !!message || !!withInput;
+		modal.classList.toggle('ol-dialog-no-content', !hasContent);
 		const confirmClass = danger ? 'button danger' : 'button';
 		const inputHtml = withInput
 			? '<input type="text" class="ol-dialog-input" value="' +
@@ -108,10 +110,9 @@
 			'</h3>' +
 			'<button class="modal-close" data-ol-cancel aria-label="Close">&times;</button>' +
 			'</div>' +
-			'<div class="modal-content">' +
-			(message ? '<p>' + esc(message) + '</p>' : '') +
-			inputHtml +
-			'</div>' +
+			(hasContent
+				? '<div class="modal-content">' + (message ? '<p>' + esc(message) + '</p>' : '') + inputHtml + '</div>'
+				: '') +
 			footerHtml +
 			'</div>';
 		document.body.appendChild(modal);

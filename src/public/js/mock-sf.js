@@ -556,7 +556,21 @@
 				{ status: 404 },
 			);
 		}
-		return jsonResponse(desc);
+		// Match the normalized describe response consumed by the real record editor.
+		const infos = (desc.recordTypeInfos || []).filter((info) => info.available !== false);
+		const defaultRecordTypeId =
+			infos.find((info) => info.defaultRecordTypeMapping)?.recordTypeId || infos[0]?.recordTypeId || null;
+		return jsonResponse({
+			...desc,
+			defaultRecordTypeId,
+			recordTypes: infos.map((info) => ({
+				id: info.recordTypeId,
+				name: info.name,
+				label: info.name,
+				developerName: info.developerName || null,
+				isDefault: info.recordTypeId === defaultRecordTypeId,
+			})),
+		});
 	}
 
 	function handleLayout(objectName, params) {
@@ -974,12 +988,17 @@
 		}
 		const newId = rec.loadedFromId || mockNewId(rec.objectName);
 		const resolved = {};
+		const lookupFields = new Set(
+			(findDescribe(rec.objectName)?.fields || [])
+				.filter((field) => field.type === 'reference')
+				.map((field) => field.name),
+		);
 		Object.keys(rec.values || {}).forEach((k) => {
 			const v = rec.values[k];
-			if (typeof v === 'string' && /^@\{(.*?)\.id\}$/.test(v)) {
+			if (lookupFields.has(k) && typeof v === 'string' && /^@\{(.*?)\.id\}$/.test(v)) {
 				const refTempId = v.match(/^@\{(.*?)\.id\}$/)[1];
 				resolved[k] = idMap[refTempId] || v;
-			} else if (idMap[v] != null) {
+			} else if (lookupFields.has(k) && idMap[v] != null) {
 				resolved[k] = idMap[v];
 			} else {
 				resolved[k] = v;

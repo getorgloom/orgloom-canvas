@@ -331,7 +331,7 @@
 				const playgroundResetTrigger = getGraph().querySelector('[data-playground-reset]');
 				if (playgroundResetTrigger) {
 					playgroundResetTrigger.addEventListener('click', () => {
-						window.location.assign('/playground?reset=1');
+						window.OrgLoom.playgroundDemoApp?.reset();
 					});
 				}
 				if (shareTrigger) {

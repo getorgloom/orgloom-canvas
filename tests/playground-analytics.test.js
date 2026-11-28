@@ -8,6 +8,8 @@ function setup({ mock = true, navigator = {}, capture } = {}) {
 	const calls = [];
 	let click;
 	const window = { ORGLOOM_MOCK: mock, posthog: { capture: capture || ((...args) => calls.push(args)) } };
+	const storage = new Map();
+	window.sessionStorage = { getItem: (key) => storage.get(key), setItem: (key, value) => storage.set(key, value) };
 	vm.runInNewContext(source, {
 		window,
 		navigator,
@@ -31,12 +33,27 @@ test('playground actions use static names without DOM text, IDs, or field values
 				selector === '[data-editor-element="modal-submit"]' ? { dataset: { recordId: 'private-id' } } : null,
 		},
 	});
-	assert.equal(a.calls.length, 1);
+	assert.equal(a.calls.length, 2);
 	assert.equal(a.calls[0][0], 'playground_action_clicked');
 	assert.deepEqual(JSON.parse(JSON.stringify(a.calls[0][1])), {
 		action: 'save_record_draft',
 		page_path: '/playground',
 	});
+});
+
+test('only a real visitor action counts as the first action, once per session', () => {
+	const a = setup();
+	const event = {
+		isTrusted: false,
+		target: { closest: (selector) => (selector === '[data-pending-pick-load]' ? {} : null) },
+	};
+	a.click(event);
+	assert.equal(a.calls.length, 0);
+	event.isTrusted = true;
+	a.click(event);
+	a.click(event);
+	assert.equal(a.calls.filter(([name]) => name === 'playground_first_action').length, 1);
+	assert.equal(a.calls.find(([name]) => name === 'playground_first_action')[1].action, 'import_record');
 });
 
 test('unknown and programmatically repeated clicks do not generate action events', () => {

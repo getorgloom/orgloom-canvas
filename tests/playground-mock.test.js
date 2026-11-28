@@ -235,6 +235,16 @@ describe('dataset integrity: describes vs records', () => {
 		assert.ok(picker.body.records.some((r) => r.id === record.Id));
 	});
 
+	test('describe record types use the normalized editor contract', async () => {
+		const { body } = await call('GET', '/api/objects/Opportunity/describe');
+		const infos = W.OrgLoomMock.describes.Opportunity.recordTypeInfos;
+		assert.ok(body.recordTypes.length > 0);
+		assert.ok(body.recordTypes.some((type) => type.id === body.defaultRecordTypeId && type.isDefault));
+		for (const type of body.recordTypes) {
+			assert.equal(type.label, infos.find((info) => info.recordTypeId === type.id).name);
+		}
+	});
+
 	test('describe metadata exposes filterable fields for Browse Records', async () => {
 		for (const objectName of Object.keys(W.OrgLoomMock.describes)) {
 			const { body } = await call('GET', '/api/objects/' + objectName + '/describe');
@@ -512,6 +522,35 @@ describe('core flows round-trip through the mock', () => {
 			assert.equal(values.Name, 'Refresh test');
 			assert.ok(values.CreatedDate);
 			assert.equal(values.attributes, undefined);
+		}
+	});
+
+	test('upload resolves only lookup fields, never numeric or text values matching a canvas ID', async () => {
+		const account = W.OrgLoomMock.records.Account[0];
+		for (const reference of [1, '@{1.id}']) {
+			const response = await call('POST', '/api/upload/graph', {
+				records: [
+					{ tempId: 1, objectName: 'Account', loadedFromId: account.Id, values: account },
+					{
+						tempId: 2,
+						objectName: 'Opportunity',
+						values: {
+							Name: String(reference),
+							AccountId: reference,
+							FiscalQuarter: 1,
+							Amount: 1,
+							Probability: '1',
+						},
+					},
+				],
+				skipTempIds: [1],
+			});
+			const values = response.body.canonicalValues[2];
+			assert.equal(values.AccountId, account.Id);
+			assert.equal(values.FiscalQuarter, 1);
+			assert.equal(values.Amount, 1);
+			assert.equal(values.Probability, '1');
+			assert.equal(values.Name, String(reference));
 		}
 	});
 

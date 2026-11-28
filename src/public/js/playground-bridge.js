@@ -4,7 +4,6 @@
 
 	const HANDOFF_KEY = 'orgloom.playground.handoff';
 	const AUTOSAVE_KEY_PREFIX = 'orgloom:canvas-draft:v1';
-	const FIRST_ACTION_KEY = 'orgloom.playground.firstActionFired';
 	const NAGGED_SAVE_KEY = 'orgloom.playground.naggedSave';
 	const NAGGED_UPLOAD_KEY = 'orgloom.playground.naggedUpload';
 
@@ -50,6 +49,10 @@
 		document.addEventListener(
 			'click',
 			(ev) => {
+				// Guided playback already explains that uploads are simulated.
+				if (!ev.isTrusted && window.OrgLoom?.playgroundDemo?.active) {
+					return;
+				}
 				const target = ev.target;
 				if (!target || !target.closest) {
 					return;
@@ -110,12 +113,6 @@
 					});
 					stashHandoffAndRedirect();
 					return;
-				}
-				const cta = target.closest('.app-playground-banner-cta');
-				if (cta) {
-					ev.preventDefault();
-					capture('playground_save_attempted', { record_count: countCurrentRecords() });
-					stashHandoffAndRedirect();
 				}
 			},
 			true,
@@ -305,28 +302,6 @@
 				close();
 				stashHandoffAndRedirect();
 			});
-		}
-
-		const alreadyFired = (function () {
-			try {
-				return window.sessionStorage.getItem(FIRST_ACTION_KEY);
-			} catch (_) {
-				return null;
-			}
-		})();
-		if (!alreadyFired) {
-			const interval = setInterval(() => {
-				if (countCurrentRecords() > 0) {
-					capture('playground_first_action', {
-						record_count: countCurrentRecords(),
-					});
-					try {
-						window.sessionStorage.setItem(FIRST_ACTION_KEY, '1');
-					} catch (_) {}
-					clearInterval(interval);
-				}
-			}, 1500);
-			setTimeout(() => clearInterval(interval), 5 * 60 * 1000);
 		}
 	}
 

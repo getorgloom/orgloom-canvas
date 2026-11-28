@@ -4263,8 +4263,10 @@ function csrfFetch(url, options) {
 		salesforceSwitchNeedsConfirmation: _salesforceSwitchNeedsConfirmation,
 	});
 
+	let playgroundResetConfirmed = false;
 	window.addEventListener('beforeunload', (ev) => {
 		if (
+			(window.ORGLOOM_MOCK && playgroundResetConfirmed) ||
 			(window.OrgLoom && window.OrgLoom.sessionEnded) ||
 			(window.OrgLoom && window.OrgLoom.workspaceMembershipTransition) ||
 			_migrationOAuthHandoffAllowed ||
@@ -8073,6 +8075,119 @@ function csrfFetch(url, options) {
 		confirm: (options) => showConfirmDialog(options),
 		toast: showBulkToast,
 	});
+	// The public playground tour uses the same editor and viewport as a real interaction.
+	// This adapter is never installed in a connected canvas or an installed product.
+	if (window.ORGLOOM_MOCK) {
+		window.OrgLoom.playgroundDemoApp = {
+			ready: () => _capsLoaded && !!canvasState.allObjects && !_canvasReplacementLoads,
+			reset: async ({ watch = false } = {}) => {
+				if (!window.olConfirm) {
+					return;
+				}
+				const confirmed = await window.olConfirm({
+					title: watch ? 'Restart the walkthrough?' : 'Reset the playground?',
+					confirmLabel: watch ? 'Reset & watch' : 'Reset playground',
+					cancelLabel: 'Keep exploring',
+				});
+				if (!confirmed) {
+					return;
+				}
+				const url = new URL(window.location.href);
+				url.searchParams.set('reset', '1');
+				if (watch) {
+					url.searchParams.set('demo', '1');
+				} else {
+					url.searchParams.delete('demo');
+				}
+				// The styled dialog already confirmed this deliberate discard.
+				playgroundResetConfirmed = true;
+				window.location.assign(url.href);
+			},
+			openRecord: (id) => openRecordForCurrentUser(canvasState.bulkRecords.find((record) => record.id === id)),
+			arrange: () => {
+				// Stage the walkthrough's small sample graph with room for the editor on the right.
+				if (!_cyInstance) {
+					return;
+				}
+				const cy = _cyInstance;
+				cy.stop(true, false);
+				cy.resize();
+				const initialZoom = cy.zoom();
+				const initialPan = { ...cy.pan() };
+				const moves = [];
+				let contactIndex = 0;
+				for (const record of canvasState.bulkRecords) {
+					const position =
+						record.objectName === 'Account'
+							? { x: 340, y: 140 }
+							: record.objectName === 'Opportunity'
+								? { x: 800, y: 140 }
+								: record.objectName === 'Contact'
+									? !record.loadedFromId
+										? { x: 340, y: 350 }
+										: { x: 0, y: contactIndex++ * 140 }
+									: null;
+					if (!position) {
+						continue;
+					}
+					const node = cy.getElementById('r' + record.id);
+					if (node.length) {
+						moves.push({ record, node, from: { ...node.position() }, to: position });
+					}
+				}
+				if (!moves.length) {
+					return;
+				}
+				const bounds = {
+					x1: Math.min(...moves.map((m) => Math.min(m.from.x, m.to.x) - m.node.outerWidth() / 2)),
+					x2: Math.max(...moves.map((m) => Math.max(m.from.x, m.to.x) + m.node.outerWidth() / 2)),
+					y1: Math.min(...moves.map((m) => Math.min(m.from.y, m.to.y) - m.node.outerHeight() / 2)),
+					y2: Math.max(...moves.map((m) => Math.max(m.from.y, m.to.y) + m.node.outerHeight() / 2)),
+				};
+				const zoom = Math.min(1, cy.getFitViewport(bounds, 48)?.zoom || initialZoom);
+				const pan = {
+					x: (cy.width() - zoom * (bounds.x1 + bounds.x2)) / 2,
+					y: (cy.height() - zoom * (bounds.y1 + bounds.y2)) / 2,
+				};
+				const mix = (from, to, amount) => from + (to - from) * amount;
+				const drags = moves.filter((m) => Math.hypot(m.to.x - m.from.x, m.to.y - m.from.y) > 1);
+				return {
+					recordIds: drags.map((m) => m.record.id),
+					prepare: (progress) => {
+						const eased = progress * progress * (3 - 2 * progress);
+						// Frame both ends before dragging; keep the viewport still during each drag.
+						cy.viewport({
+							zoom: mix(initialZoom, zoom, eased),
+							pan: { x: mix(initialPan.x, pan.x, eased), y: mix(initialPan.y, pan.y, eased) },
+						});
+					},
+					update: (index, progress) => {
+						const move = drags[index];
+						const eased = progress * progress * (3 - 2 * progress);
+						const position = {
+							x: mix(move.from.x, move.to.x, eased),
+							y: mix(move.from.y, move.to.y, eased),
+						};
+						Object.assign(move.record, position);
+						move.node.position(position);
+					},
+					finish: () => _canvasSaveState.refresh(),
+				};
+			},
+			fit: () => {
+				if (!_cyInstance) {
+					return;
+				}
+				_cyInstance.stop(true, false);
+				_cyInstance.resize();
+				_cyInstance.fit(undefined, 48);
+				if (_cyInstance.zoom() > 1) {
+					_cyInstance.zoom(1);
+				}
+				_cyInstance.center();
+			},
+		};
+	}
 	platform.clipboard?.mount?.({
 		canvasState,
 		canEdit: canCommitLocalChanges,

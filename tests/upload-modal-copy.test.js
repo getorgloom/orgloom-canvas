@@ -312,16 +312,16 @@ function renderResults(results, deletes = [], instanceUrl = 'https://example.my.
 	return { html: content.innerHTML, confirm, cancel, summary, state };
 }
 
-test('playground results describe simulated success without masking failures', () => {
+test('playground results use the normal success message without masking failures', () => {
 	const result = { tempId: 'demo', objectName: 'Account', success: true, id: '001demo' };
 	const demo = renderResults([result], [], undefined, true);
-	assert.match(demo.html, /Demo upload successful/);
-	assert.match(demo.html, /No records were written to Salesforce/);
+	assert.match(demo.html, /1 record uploaded to Salesforce/);
+	assert.doesNotMatch(demo.html, /Demo upload successful|No records were written to Salesforce/);
 	const live = renderResults([result]);
 	assert.match(live.html, /1 record uploaded to Salesforce/);
 	assert.doesNotMatch(live.html, /Demo upload successful/);
 	const failed = renderResults([{ ...result, success: false, error: 'Demo error' }], [], undefined, true);
-	assert.doesNotMatch(failed.html, /Demo upload successful/);
+	assert.doesNotMatch(failed.html, /uploaded to Salesforce/);
 	assert.match(failed.html, /Demo error/);
 });
 
