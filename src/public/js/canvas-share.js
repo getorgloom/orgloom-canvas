@@ -345,7 +345,7 @@
 					demoBanner.style.cssText = 'margin:0 0 0.8em';
 					demoBanner.innerHTML =
 						'<strong>Demo mode.</strong> Sharing is disabled here: you can see what the share surface looks like, but no canvases or teammates are reachable. ' +
-						'<a href="/signup?from=playground">Join the open beta</a> to share canvases with your real Salesforce teammates.';
+						'<a href="/signup?from=playground">Join the limited beta</a> to share canvases with your real Salesforce teammates.';
 					modal.querySelector('.modal-content').prepend(demoBanner);
 					const pickerInput = modal.querySelector('#cs-link-picker .sf-user-picker-input');
 					if (pickerInput) {

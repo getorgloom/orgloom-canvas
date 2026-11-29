@@ -80,8 +80,8 @@
 					showConversionPrompt({
 						kind: 'save',
 						title: 'Save this canvas for real?',
-						body: 'You’re in demo mode, so saved canvases only stick to this browser. Join the open beta to save them to your account and pick up where you left off on any device.',
-						primary: 'Join the open beta →',
+						body: 'You’re in demo mode, so saved canvases only stick to this browser. Join the limited beta to save them to your account and pick up where you left off on any device.',
+						primary: 'Join the limited beta →',
 						secondary: 'Save in demo only',
 						captureEvent: 'playground_save_attempted',
 						onProceed: () => clickThroughOriginal(saveBtn),
@@ -96,7 +96,7 @@
 					showConversionPrompt({
 						kind: 'upload',
 						title: 'Push to a real Salesforce org?',
-						body: 'You’re in demo mode, so uploads don’t reach a real org. Join the open beta to connect Salesforce and upload these records for real.',
+						body: 'You’re in demo mode, so uploads don’t reach a real org. Join the limited beta to connect Salesforce and upload these records for real.',
 						primary: 'Sign up & connect SF →',
 						secondary: 'Run demo upload',
 						captureEvent: 'playground_upload_attempted',
@@ -221,7 +221,7 @@
 				'<button class="modal-close" data-pg-ai-close>&times;</button>' +
 				'</div>' +
 				'<div class="modal-content">' +
-				'<p>AI generation uses your selected schema to draft records and apply them to your canvas. The demo doesn’t include this feature. Join the open beta to run real generations against your own Salesforce org.</p>' +
+				'<p>AI generation uses your selected schema to draft records and apply them to your canvas. The demo doesn’t include this feature. Join the limited beta to run real generations against your own Salesforce org.</p>' +
 				'</div>' +
 				'<div class="modal-footer">' +
 				'<button class="button secondary" data-pg-ai-close>Close</button>' +
