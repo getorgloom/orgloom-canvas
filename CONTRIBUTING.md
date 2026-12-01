@@ -1,6 +1,6 @@
 # Feedback for Org Loom Canvas
 
-Org Loom Canvas is a source-available publication of the canvas code used by
+Org Loom Canvas is a open-source publication of the canvas code used by
 the hosted Org Loom application. The private Org Loom integration repository
 is canonical, and reviewed canvas versions are published here afterward as an
 exact source subtree.
@@ -49,7 +49,5 @@ appropriate Salesforce org and External Client App configuration.
 
 ## License
 
-Org Loom Canvas is source-available under the
-[PolyForm Internal Use License 1.0.0](./LICENSE), not an OSI-approved
-open-source license. The full license controls all use and modification of the
-published code.
+Org Loom Canvas is open source under the [Apache License 2.0](./LICENSE).
+The full license controls use, modification, and redistribution of the published code.

@@ -25,7 +25,7 @@
 			maskTextFn: function (text, element) {
 				// The walkthrough panel contains only fixed explanatory copy, never record values.
 				if (element && element.closest && element.closest('.pg-demo-panel, .pg-demo-launch')) return text;
-				var labels = ['+ Add records', 'Tools', 'Tools ▾', 'Fit canvas', 'Share', 'Save canvas', 'Save / Export', 'Upload to Salesforce', 'Browse records', 'Blank record', 'Request record', 'Import CSV', 'SOQL query', 'Load to canvas', 'Save draft', 'Cancel', 'Close', 'Continue in demo', 'Join the free beta', 'Join the limited beta', 'Upload', 'Retry failed', 'Auto-fill', 'Bulk edit', 'Run script'];
+				var labels = ['+ Add records', 'Tools', 'Tools ▾', 'Fit canvas', 'Share', 'Save canvas', 'Save / Export', 'Upload to Salesforce', 'Browse records', 'Blank record', 'Request record', 'Import CSV', 'SOQL query', 'Load to canvas', 'Save draft', 'Cancel', 'Close', 'Continue in demo', 'Join the free beta', 'Join the limited beta', 'Get Org Loom free', 'Upload', 'Retry failed', 'Auto-fill', 'Bulk edit', 'Run script'];
 				if (element && element.closest && element.closest('button, a') && labels.includes(text.trim())) return text;
 				return text.replace(/\S/g, '*');
 			},

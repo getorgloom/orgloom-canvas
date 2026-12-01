@@ -1,6 +1,6 @@
 # Org Loom Canvas
 
-Org Loom Canvas is the source-available canvas core at the center of [Org Loom](https://orgloom.com), a workspace for exploring Salesforce schemas and preparing data changes before they are sent to Salesforce.
+Org Loom Canvas is the open-source canvas core at the center of [Org Loom](https://orgloom.com), a workspace for exploring Salesforce schemas and preparing data changes before they are sent to Salesforce.
 
 The canvas brings existing records, drafts, and relationships into one visual workspace. It includes the Salesforce integration and browser interface used to import, edit, validate, upload, and recall record changes.
 
@@ -59,6 +59,6 @@ Report suspected vulnerabilities privately to [security@orgloom.com](mailto:secu
 
 ## License
 
-Org Loom Canvas is source-available under the [PolyForm Internal Use License 1.0.0](./LICENSE). It is not distributed under an OSI-approved open-source license. Review the full license before using or modifying the code.
+Org Loom Canvas is open source under the [Apache License 2.0](./LICENSE). You may use, modify, and redistribute it, including commercially, subject to the license terms. Third-party components retain their own licenses and notices.
 
 The full [LICENSE](./LICENSE) controls if this summary and the license differ.

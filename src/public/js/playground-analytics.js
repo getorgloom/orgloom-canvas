@@ -41,6 +41,7 @@
 		['[data-bulk-op="find-dupes"]', 'find_duplicates'],
 		['[data-bulk-op="generate-ai"]', 'generate_records'],
 		['[data-pg-convert-cancel]', 'continue_in_demo'],
+		// Keep the historical action name for continuity in existing dashboards.
 		['[data-pg-convert-go], [data-pg-ai-go], [data-pg-migration-go], .app-playground-signup-cta', 'join_beta'],
 		['.app-playground-brand', 'back_to_home'],
 	];

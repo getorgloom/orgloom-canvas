@@ -80,8 +80,8 @@
 					showConversionPrompt({
 						kind: 'save',
 						title: 'Save this canvas for real?',
-						body: 'You’re in demo mode, so saved canvases only stick to this browser. Join the limited beta to save them to your account and pick up where you left off on any device.',
-						primary: 'Join the limited beta →',
+						body: 'You’re in demo mode, so saved canvases only stick to this browser. Use the free managed package to save canvases in your Salesforce org and share them with teammates.',
+						primary: 'Get Org Loom free →',
 						secondary: 'Save in demo only',
 						captureEvent: 'playground_save_attempted',
 						onProceed: () => clickThroughOriginal(saveBtn),
@@ -96,8 +96,8 @@
 					showConversionPrompt({
 						kind: 'upload',
 						title: 'Push to a real Salesforce org?',
-						body: 'You’re in demo mode, so uploads don’t reach a real org. Join the limited beta to connect Salesforce and upload these records for real.',
-						primary: 'Sign up & connect SF →',
+						body: 'You’re in demo mode, so uploads don’t reach a real org. Get Org Loom free to connect Salesforce and upload these records for real.',
+						primary: 'Install Org Loom →',
 						secondary: 'Run demo upload',
 						captureEvent: 'playground_upload_attempted',
 						onProceed: () => clickThroughOriginal(uploadBtn),
@@ -135,7 +135,7 @@
 		}
 		function stashHandoffAndRedirect() {
 			safeRemoveLocalStorage(HANDOFF_KEY);
-			window.location.href = '/signup?from=playground';
+			window.location.href = '/get-started?from=playground';
 		}
 		function showConversionPrompt(opts) {
 			capture(opts.captureEvent, { record_count: countCurrentRecords() });
@@ -217,15 +217,15 @@
 				'<div class="modal-overlay" data-pg-ai-close></div>' +
 				'<div class="modal-body" style="max-width:520px">' +
 				'<div class="modal-header">' +
-				'<h3>Sign up to generate with Claude</h3>' +
+				'<h3>Use AI with your own Salesforce org</h3>' +
 				'<button class="modal-close" data-pg-ai-close>&times;</button>' +
 				'</div>' +
 				'<div class="modal-content">' +
-				'<p>AI generation uses your selected schema to draft records and apply them to your canvas. The demo doesn’t include this feature. Join the limited beta to run real generations against your own Salesforce org.</p>' +
+				'<p>AI generation uses your selected schema to draft records and apply them to your canvas. The demo doesn’t include this feature. Get Org Loom free to run real generations against your own Salesforce org.</p>' +
 				'</div>' +
 				'<div class="modal-footer">' +
 				'<button class="button secondary" data-pg-ai-close>Close</button>' +
-				'<button class="button" data-pg-ai-go>Sign up free →</button>' +
+				'<button class="button" data-pg-ai-go>Get Org Loom free →</button>' +
 				'</div>' +
 				'</div>';
 			document.body.appendChild(modal);
@@ -273,15 +273,15 @@
 				'<div class="modal-overlay" data-pg-migration-close></div>' +
 				'<div class="modal-body" style="max-width:520px">' +
 				'<div class="modal-header">' +
-				'<h3>Sign up to migrate between Salesforce orgs</h3>' +
+				'<h3>Migrate between your Salesforce orgs</h3>' +
 				'<button class="modal-close" data-pg-migration-close>&times;</button>' +
 				'</div>' +
 				'<div class="modal-content">' +
-				'<p>Cross-org migration carries canvas records into another Salesforce org. You can match destination records, resolve field differences, and review the migration before uploading. The playground cannot connect real Salesforce orgs. Sign up free to run a migration with your own orgs.</p>' +
+				'<p>Cross-org migration carries canvas records into another Salesforce org. You can match destination records, resolve field differences, and review the migration before uploading. The playground cannot connect real Salesforce orgs. Install Org Loom free to run a migration with your own orgs.</p>' +
 				'</div>' +
 				'<div class="modal-footer">' +
 				'<button class="button secondary" data-pg-migration-close>Close</button>' +
-				'<button class="button" data-pg-migration-go>Sign up free &rarr;</button>' +
+				'<button class="button" data-pg-migration-go>Get Org Loom free &rarr;</button>' +
 				'</div>' +
 				'</div>';
 			document.body.appendChild(modal);

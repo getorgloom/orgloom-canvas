@@ -345,17 +345,17 @@
 					demoBanner.style.cssText = 'margin:0 0 0.8em';
 					demoBanner.innerHTML =
 						'<strong>Demo mode.</strong> Sharing is disabled here: you can see what the share surface looks like, but no canvases or teammates are reachable. ' +
-						'<a href="/signup?from=playground">Join the limited beta</a> to share canvases with your real Salesforce teammates.';
+						'<a href="/get-started?from=playground">Get Org Loom free</a> to share canvases with your real Salesforce teammates.';
 					modal.querySelector('.modal-content').prepend(demoBanner);
 					const pickerInput = modal.querySelector('#cs-link-picker .sf-user-picker-input');
 					if (pickerInput) {
 						pickerInput.disabled = true;
-						pickerInput.placeholder = 'Sign up to share with teammates';
+						pickerInput.placeholder = 'Install Org Loom to share with teammates';
 						pickerInput.title = 'Disabled in demo mode';
 					}
 					sendBtnEl.disabled = true;
 					sendBtnEl.title =
-						'Sharing is disabled in demo mode. Sign up to share canvases with your teammates.';
+						'Sharing is disabled in demo mode. Install Org Loom to share canvases with your teammates.';
 				}
 
 				const msgEl = modal.querySelector('#cs-link-msg');

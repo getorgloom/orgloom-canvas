@@ -1,8 +1,8 @@
 {
   "name": "orgloom-canvas",
   "version": "0.1.0",
-  "description": "Org Loom Canvas: source-available record-staging + SF upload product (PolyForm Internal Use License 1.0.0).",
-  "license": "SEE LICENSE IN LICENSE",
+  "description": "Org Loom Canvas: open-source record-staging and Salesforce upload workspace (Apache-2.0).",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/getorgloom/orgloom-canvas.git"
